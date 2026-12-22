@@ -75,7 +75,7 @@ JSONPathParser >> isAtNameStart [
 	character := self peek.
 	^ (character between: $a and: $z) or: [
 			  (character between: $A and: $Z) or: [
-				  character = $_ or: [ character codePoint >= 16r80 and: [ (self isSurrogate: character codePoint) not ] ] ] ]
+				  character = $_ or: [ character codePoint >= 16r80 and: [ self isScalarValue: character codePoint ] ] ] ]
 ]
 
 { #category : 'testing' }
@@ -88,6 +88,13 @@ JSONPathParser >> isHighSurrogate: aCodePoint [
 JSONPathParser >> isLowSurrogate: aCodePoint [
 
 	^ aCodePoint between: 16rDC00 and: 16rDFFF
+]
+
+{ #category : 'testing' }
+JSONPathParser >> isScalarValue: aCodePoint [
+	"Whether it is a character of Unicode. Pharo also makes characters of surrogates, and of code points past the last one."
+
+	^ aCodePoint <= 16r10FFFF and: [ (self isSurrogate: aCodePoint) not ]
 ]
 
 { #category : 'testing' }
@@ -255,7 +262,7 @@ JSONPathParser >> parseStringCharacterQuotedBy: aQuote [
 	| codePoint |
 	(self peekFor: $\) ifTrue: [ ^ self parseEscapeQuotedBy: aQuote ].
 	codePoint := self peek codePoint.
-	(codePoint < 16r20 or: [ self isSurrogate: codePoint ]) ifTrue: [ ^ self invalid: 'Character to escape in a string' ].
+	(codePoint >= 16r20 and: [ self isScalarValue: codePoint ]) ifFalse: [ ^ self invalid: 'Character not allowed in a string' ].
 	^ self next
 ]
 

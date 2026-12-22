@@ -20,6 +20,21 @@ JSONPathParserTest >> assert: anExpression signals: anErrorClass at: aPosition [
 ]
 
 { #category : 'tests' }
+JSONPathParserTest >> testCharacterPastUnicodeIsInvalid [
+	"Pharo makes characters past U+10FFFF, the last one of Unicode."
+
+	| last past |
+	last := String with: (Character value: 16r10FFFF).
+	past := String with: (Character value: 16r110000).
+	{ '$.'. '$.a' } do: [ :start |
+			JSONPath parse: start , last.
+			self assert: start , past signals: JSONPathInvalidExpression at: start size + 1 ].
+	#( '"' '''' ) do: [ :quote |
+			JSONPath parse: '$[' , quote , last , quote , ']'.
+			self assert: '$[' , quote , past , quote , ']' signals: JSONPathInvalidExpression at: 4 ]
+]
+
+{ #category : 'tests' }
 JSONPathParserTest >> testErrorDescription [
 
 	self
