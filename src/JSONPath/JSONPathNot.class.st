@@ -18,6 +18,12 @@ JSONPathNot class >> condition: aFilterExpression [
 	^ self new initializeCondition: aFilterExpression
 ]
 
+{ #category : 'testing' }
+JSONPathNot >> hasOnlyFixedParts [
+
+	^ condition isFixed
+]
+
 { #category : 'evaluating' }
 JSONPathNot >> holdsFor: aNode in: anEvaluation [
 

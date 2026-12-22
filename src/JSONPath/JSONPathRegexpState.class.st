@@ -55,15 +55,16 @@ JSONPathRegexpState >> agendas [
 
 { #category : 'comparing' }
 JSONPathRegexpState >> hash [
+	"The agendas are compared by identity, as there is only one for a node and a rest. Their own hashes would not do: the ones of `(a|b){9}` have the same rest, which would cancel out."
 
-	^ agendas inject: agendas size into: [ :hash :agenda | hash bitXor: agenda hash ]
+	^ agendas inject: agendas size into: [ :hash :agenda | hash bitXor: agenda identityHash ]
 ]
 
 { #category : 'initialization' }
 JSONPathRegexpState >> initializeRegexp: aRegexp [
 
 	regexp := aRegexp.
-	agendas := Set new.
+	agendas := IdentitySet new.
 	successors := Dictionary new.
 	isFinal := false
 ]

@@ -35,7 +35,7 @@ JSONPathParser >> compare: anExpression with: anotherExpression by: anOperator [
 
 	anOperator = '==' ifTrue: [ ^ JSONPathEqual left: anExpression right: anotherExpression ].
 	anOperator = '!=' ifTrue: [
-		^ JSONPathNot condition: (JSONPathEqual left: anExpression right: anotherExpression) ].
+		^ JSONPathNot condition: (JSONPathEqual left: anExpression right: anotherExpression) onceIfFixed ].
 	anOperator = '<' ifTrue: [ ^ JSONPathLess left: anExpression right: anotherExpression ].
 	anOperator = '<=' ifTrue: [ ^ JSONPathLessOrEqual left: anExpression right: anotherExpression ].
 	anOperator = '>' ifTrue: [ ^ JSONPathLess left: anotherExpression right: anExpression ].
@@ -136,7 +136,7 @@ JSONPathParser >> parseBasicCondition [
 	| start operand |
 	(self peekFor: $!) ifTrue: [
 			self skipBlanks.
-			^ JSONPathNot condition: self parseNegatedCondition ].
+			^ (JSONPathNot condition: self parseNegatedCondition) onceIfFixed ].
 	self peek = $( ifTrue: [ ^ self parseParenthesizedCondition ].
 	start := position.
 	operand := self parseOperand.
@@ -148,7 +148,7 @@ JSONPathParser >> parseBasicCondition [
 		  ifNotNil: [ :operator |
 				  self check: operand canBe: #value at: start.
 				  self skipBlanks.
-				  self compare: operand with: self parseComparedOperand by: operator ]
+				  (self compare: operand with: self parseComparedOperand by: operator) onceIfFixed ]
 ]
 
 { #category : 'parsing' }
@@ -183,7 +183,7 @@ JSONPathParser >> parseCallOf: aFunctionClass [
 	arguments size < aFunctionClass parameterTypes size ifTrue: [
 		^ self invalid: 'Missing argument for ' , aFunctionClass functionName ].
 	self next.
-	^ aFunctionClass arguments: arguments asArray
+	^ (aFunctionClass arguments: arguments asArray) onceIfFixed
 ]
 
 { #category : 'parsing - filters' }
@@ -210,7 +210,7 @@ JSONPathParser >> parseCondition [
 	conditions := self parseConditionsSeparatedBy: '||' with: [ self parseConjunction ].
 	^ conditions size = 1
 		  ifTrue: [ conditions first ]
-		  ifFalse: [ JSONPathOr conditions: conditions ]
+		  ifFalse: [ (JSONPathOr conditions: conditions) onceIfFixed ]
 ]
 
 { #category : 'parsing - filters' }
@@ -230,7 +230,7 @@ JSONPathParser >> parseConjunction [
 	conditions := self parseConditionsSeparatedBy: '&&' with: [ self parseBasicCondition ].
 	^ conditions size = 1
 		  ifTrue: [ conditions first ]
-		  ifFalse: [ JSONPathAnd conditions: conditions ]
+		  ifFalse: [ (JSONPathAnd conditions: conditions) onceIfFixed ]
 ]
 
 { #category : 'parsing - strings' }
@@ -384,7 +384,7 @@ JSONPathParser >> parseQueryOf: aClass [
 					            segment := self parseSegment.
 					            isSingular := isSingular and: [ self isSingular: segment from: start ].
 					            stream nextPut: segment ] ].
-	^ aClass segments: segments isSingular: isSingular
+	^ (aClass segments: segments isSingular: isSingular) onceIfFixed
 ]
 
 { #category : 'parsing' }

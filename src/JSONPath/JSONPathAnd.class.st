@@ -18,6 +18,12 @@ JSONPathAnd class >> conditions: aCollection [
 	^ self new initializeConditions: aCollection
 ]
 
+{ #category : 'testing' }
+JSONPathAnd >> hasOnlyFixedParts [
+
+	^ conditions allSatisfy: [ :condition | condition isFixed ]
+]
+
 { #category : 'evaluating' }
 JSONPathAnd >> holdsFor: aNode in: anEvaluation [
 

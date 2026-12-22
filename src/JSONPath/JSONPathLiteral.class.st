@@ -30,6 +30,12 @@ JSONPathLiteral >> initializeValue: aValue [
 	value := aValue
 ]
 
+{ #category : 'testing' }
+JSONPathLiteral >> isFixed [
+
+	^ true
+]
+
 { #category : 'evaluating' }
 JSONPathLiteral >> valueFor: aNode in: anEvaluation [
 

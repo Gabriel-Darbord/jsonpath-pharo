@@ -135,8 +135,12 @@ JSONPathBenchmark >> runLarge [
 	document := self largeDocument.
 	#( '$.items[-1].name' '$.items[*].price' '$..price' '$..*' '$.items[?@.price < 10].name' '$.items[?@.price < $.limit].name'
 	   '$.items[?@.size.w == 3 && @.size.h == 2]' '$.items[?@.tags == $.items[2].tags]' '$.items[?count(@.tags[*]) == 3]'
+	   '$.items[?count($.items[*]) == @.id]'
 	   '$.items[?match(@.name, "item 1[0-9]*5")]' '$.items[?search(@.name, "99")]' '$..[?@.w == 3]' ) do: [ :expression |
 		self measure: '`' , expression , '`' with: [ (expression asJSONPath valuesIn: document) size ] ].
+	self measure: '`$.items[?$..price]`, first match only' with: [
+			'$.items[?$..price]' asJSONPath firstValueIn: document ifNone: [ nil ].
+			1 ].
 	self measure: '`$..price`, paths' with: [ ('$..price' asJSONPath pathsIn: document) size ].
 	self measure: '`$..price`, first match only' with: [
 			'$..price' asJSONPath firstValueIn: document ifNone: [ nil ].
@@ -146,7 +150,7 @@ JSONPathBenchmark >> runLarge [
 { #category : 'running' }
 JSONPathBenchmark >> runSmall [
 
-	| document path count |
+	| document path count string |
 	count := size.
 	document := self itemAt: 7.
 	self measure: 'Parse `$.items[?@.price < 10].name`' with: [
@@ -155,7 +159,11 @@ JSONPathBenchmark >> runSmall [
 	path := '$.size.w' asJSONPath.
 	self measure: 'Evaluate `$.size.w` on one item, already parsed' with: [
 			count timesRepeat: [ path valuesIn: document ].
-			count ]
+			count ].
+	string := String new: 10000 withAll: $a.
+	self measure: 'Match `a{10000}`, one string of 10,000 characters' with: [
+			self assert: ((JSONPathRegexp parse: 'a{10000}') matches: string).
+			1 ]
 ]
 
 { #category : 'accessing' }

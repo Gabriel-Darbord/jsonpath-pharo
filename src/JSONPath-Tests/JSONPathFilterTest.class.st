@@ -38,21 +38,6 @@ JSONPathFilterTest >> testAbsoluteQuery [
 	self assert: ('$.items[?$.none[*]]' asJSONPath valuesIn: json) equals: #(  )
 ]
 
-{ #category : 'tests - queries' }
-JSONPathFilterTest >> testAbsoluteQueryIsEvaluatedOnce [
-	"Else a filter with such a query takes a time quadratic in the size of the JSON."
-
-	| evaluation query count |
-	evaluation := JSONPathEvaluation on: (JSONPathNode root: #( 1 2 )).
-	query := JSONPathAbsoluteQuery segments: #(  ) isSingular: true.
-	count := 0.
-	2 timesRepeat: [
-			evaluation nodesOf: query from: [
-					count := count + 1.
-					#(  ) ] ].
-	self assert: count equals: 1
-]
-
 { #category : 'tests - conditions' }
 JSONPathFilterTest >> testAndBindsTighterThanOr [
 
@@ -112,6 +97,15 @@ JSONPathFilterTest >> testFilterOnObject [
 	self assert: ('$[?@ == 2]' asJSONPath pathsIn: json) equals: #( '$[''b'']' ).
 	#( '1' '"abc"' 'null' ) do: [ :value |
 		self deny: ('$[?@ == @]' asJSONPath hasMatchIn: (STONJSON fromString: value)) ]
+]
+
+{ #category : 'tests - work' }
+JSONPathFilterTest >> testFirstMatchDoesNotReadTheRest [
+
+	| json |
+	json := JSONPathWatchedArray on: (1 to: 1000).
+	self assert: ('$[?$[*]]' asJSONPath hasMatchIn: json).
+	self assert: json reads equals: 2
 ]
 
 { #category : 'tests - comparisons' }
@@ -194,6 +188,37 @@ JSONPathFilterTest >> testOnlyNumbersAndStringsHaveAnOrder [
 			self assert: '@ <= @ && @ >= @' holdsFor: value.
 			self deny: '@ < @ || @ > @' holdsFor: value ].
 	self assert: '@.a <= @.b' holdsFor: '{}'
+]
+
+{ #category : 'tests - work' }
+JSONPathFilterTest >> testPartWithoutCurrentNodeIsEvaluatedOnce [
+	"Else a filter takes a time quadratic in the size of the JSON. A query stops at the first node when the filter only needs to know that there is one."
+
+	{
+		('$.a[*]' -> 1).
+		('!$.a[*]' -> 1).
+		('$.a[0, 0, *]' -> 1).
+		('$.a[*] && $.a[1]' -> 2).
+		('$.a[9] == 0 || $.a[1] == 0' -> 2).
+		('$.a[0] == @' -> 1).
+		('@ == 0 || $.a[*]' -> 1).
+		('$.a == $.b' -> 10).
+		('$.a != $.b' -> 10).
+		('count($.a[*]) > 0' -> 10).
+		('count($.a[*]) == @' -> 10).
+		('value($.a[*]) == 1' -> 2).
+		('length(value($.a[0:1])) == @' -> 1).
+		('match($.a[0], "a")' -> 1).
+		('search(@, $.a[0])' -> 0) } do: [ :expected |
+			| watched json |
+			watched := JSONPathWatchedArray on: (1 to: 10).
+			json := Dictionary new
+				        at: 'a' put: watched;
+				        at: 'b' put: (1 to: 10) asArray;
+				        at: 'items' put: (1 to: 100) asArray;
+				        yourself.
+			('$.items[?' , expected key , ']') asJSONPath nodesIn: json.
+			self assert: expected key -> watched reads equals: expected ]
 ]
 
 { #category : 'tests - comparisons' }

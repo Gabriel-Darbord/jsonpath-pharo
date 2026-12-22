@@ -117,6 +117,23 @@ JSONPathRegexpTest >> testGroupsAndChoices [
 ]
 
 { #category : 'tests' }
+JSONPathRegexpTest >> testHashesOfRepetitionsDiffer [
+	"There is one repetition, one agenda and one state for each count left. With the same hash, looking them up takes a time quadratic in the count."
+
+	#( 'a{1000}' '(a|b){1000}' '(ab?){1000}' ) do: [ :pattern |
+			| state hashes |
+			state := (JSONPathRegexp parse: pattern) matchStart.
+			hashes := Set new.
+			1000 timesRepeat: [
+					hashes add: state hash.
+					state := state after: $a ].
+			self assert: state isFinal.
+			self assert: hashes size > 990 description: pattern ].
+	self assert: ((1 to: 1000) collect: [ :count |
+			 (JSONPathRegexpRepetition of: JSONPathRegexpCharacters all from: count to: count) hash ]) asSet size > 990
+]
+
+{ #category : 'tests' }
 JSONPathRegexpTest >> testInvalidPositions [
 
 	{

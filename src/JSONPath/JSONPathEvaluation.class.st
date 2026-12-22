@@ -2,7 +2,7 @@
 I am one evaluation of an expression on one value. I hold what its filters share while it runs, so that the expression itself never changes:
 
 - the root, where the absolute queries of a filter start;
-- the nodes these queries select. They are the same for each value the filter tests, so I look for them once;
+- the results of the parts of a filter that are the same for each value it tests, see JSONPathFixedExpression;
 - the regular expressions, by pattern. A pattern can come from the JSON.
 "
 Class {
@@ -10,7 +10,7 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'root',
-		'nodesByQuery',
+		'results',
 		'regexps'
 	],
 	#category : 'JSONPath',
@@ -34,15 +34,8 @@ JSONPathEvaluation class >> on: aRootNode [
 JSONPathEvaluation >> initializeRoot: aNode [
 
 	root := aNode.
-	nodesByQuery := IdentityDictionary new.
+	results := IdentityDictionary new.
 	regexps := Dictionary new
-]
-
-{ #category : 'accessing' }
-JSONPathEvaluation >> nodesOf: aQuery from: aBlock [
-	"The block answers the nodes. It is evaluated the first time only."
-
-	^ nodesByQuery at: aQuery ifAbsentPut: aBlock
 ]
 
 { #category : 'accessing' }
@@ -54,6 +47,13 @@ JSONPathEvaluation >> regexpFor: aString [
 			  regexps at: aString put: ([ JSONPathRegexp parse: aString ]
 					   on: JSONPathInvalidExpression
 					   do: [ :error | error return: nil ]) ]
+]
+
+{ #category : 'accessing' }
+JSONPathEvaluation >> resultOf: anExpression from: aBlock [
+	"The block answers the result. It is evaluated the first time only."
+
+	^ results at: anExpression ifAbsentPut: aBlock
 ]
 
 { #category : 'accessing' }

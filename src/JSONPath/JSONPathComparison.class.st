@@ -88,6 +88,12 @@ JSONPathComparison >> doesPrimitive: aValue equal: anotherValue [
 		  ifFalse: [ aValue asFloat = anotherValue asFloat ]
 ]
 
+{ #category : 'testing' }
+JSONPathComparison >> hasOnlyFixedParts [
+
+	^ left isFixed and: [ right isFixed ]
+]
+
 { #category : 'evaluating' }
 JSONPathComparison >> holdsFor: aNode in: anEvaluation [
 

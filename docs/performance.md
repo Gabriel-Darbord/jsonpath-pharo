@@ -7,7 +7,7 @@ Two properties matter more than the times:
 
 An expression can still ask for a lot of work. `$..[?@..a]` searches all descendants of each descendant. The paths of deeply nested values are long, so `pathsIn:` on all the levels of a deep value takes a time quadratic in the depth.
 
-A query in a filter that starts with `$`, such as `$.limit`, is evaluated once for the whole filter. The same is true for the preparation of a regular expression.
+A part of a filter without `@`, such as `$.limit` or `count($.items[*]) > 0`, gives the same result for each value the filter tests. It is evaluated once. The same is true for the preparation of a regular expression.
 
 ## Times
 
@@ -21,33 +21,38 @@ Measured in December 2026 with Pharo 14 on a recent laptop with an ARM processor
 | Large document | Matches | Milliseconds |
 |---|---:|---:|
 | `$.items[-1].name` | 1 | 0 |
-| `$.items[*].price` | 100000 | 31 |
-| `$..price` | 100000 | 152 |
-| `$..*` | 950002 | 234 |
-| `$.items[?@.price < 10].name` | 10000 | 34 |
-| `$.items[?@.price < $.limit].name` | 10000 | 47 |
-| `$.items[?@.size.w == 3 && @.size.h == 2]` | 1429 | 85 |
-| `$.items[?@.tags == $.items[2].tags]` | 25000 | 70 |
-| `$.items[?count(@.tags[*]) == 3]` | 25000 | 56 |
-| `$.items[?match(@.name, "item 1[0-9]*5")]` | 1111 | 111 |
-| `$.items[?search(@.name, "99")]` | 3691 | 125 |
-| `$..[?@.w == 3]` | 10000 | 438 |
-| `$..price`, paths | 100000 | 309 |
+| `$.items[*].price` | 100000 | 37 |
+| `$..price` | 100000 | 137 |
+| `$..*` | 950002 | 219 |
+| `$.items[?@.price < 10].name` | 10000 | 41 |
+| `$.items[?@.price < $.limit].name` | 10000 | 50 |
+| `$.items[?@.size.w == 3 && @.size.h == 2]` | 1429 | 77 |
+| `$.items[?@.tags == $.items[2].tags]` | 25000 | 71 |
+| `$.items[?count(@.tags[*]) == 3]` | 25000 | 62 |
+| `$.items[?count($.items[*]) == @.id]` | 1 | 59 |
+| `$.items[?match(@.name, "item 1[0-9]*5")]` | 1111 | 113 |
+| `$.items[?search(@.name, "99")]` | 3691 | 130 |
+| `$..[?@.w == 3]` | 10000 | 376 |
+| `$.items[?$..price]`, first match only | 1 | 0 |
+| `$..price`, paths | 100000 | 295 |
 | `$..price`, first match only | 1 | 0 |
 
 | Deep documents | Matches | Milliseconds |
 |---|---:|---:|
-| Arrays, `$..*` | 1000000 | 510 |
-| Objects, `$..a` | 1000000 | 998 |
-| Objects, `$..[?@ == "end"]`, the path of the match | 1 | 1277 |
-| Two equal objects, `$[?@ == $[0]]` | 2 | 311 |
+| Arrays, `$..*` | 1000000 | 505 |
+| Objects, `$..a` | 1000000 | 1000 |
+| Objects, `$..[?@ == "end"]`, the path of the match | 1 | 1263 |
+| Two equal objects, `$[?@ == $[0]]` | 2 | 308 |
 
 | Small documents | Times | Milliseconds |
 |---|---:|---:|
-| Parse `$.items[?@.price < 10].name` | 100000 | 533 |
-| Evaluate `$.size.w` on one item, already parsed | 100000 | 92 |
+| Parse `$.items[?@.price < 10].name` | 100000 | 515 |
+| Evaluate `$.size.w` on one item, already parsed | 100000 | 84 |
+| Match `a{10000}`, one string of 10,000 characters | 1 | 44 |
 
 ## What was changed after measuring
 
 - The descent of `..` used to be recursive, and to make a node for each value it met. It now keeps its own list of the values to visit, and makes a node only for the ones that have children. On the documents above, `$..price` went from about 260 to 150 milliseconds. With the recursion, a value one million levels deep took about 3 seconds instead of 1.
 - The regular expressions used to work out again, for each character, what each part of the pattern leads to. They now keep it. The slowest test, a pattern with 300 states active at the same time, went from 25 seconds to 1.
+- Only the queries that start with `$` used to be evaluated once, and all their nodes were kept. A function or a comparison of such queries was evaluated again for each value. Now the result is kept, and not the nodes. On an array of 16,000 elements, `$[?count($[*]) > 0]` went from 870 milliseconds to 2. A test such as `$[?$[*]]` now stops at the first node.
+- The states of a repetition with a fixed count, such as `a{8000}`, used to have the same hash, so looking for one of them compared it with many others. For a string of 8,000 characters, `a{8000}` went from 4.4 seconds to 0.03, and `(a|b){8000}` from 15 seconds to 0.04.

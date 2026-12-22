@@ -9,12 +9,14 @@ Class {
 	#tag : 'Filters'
 }
 
+{ #category : 'testing' }
+JSONPathAbsoluteQuery >> hasOnlyFixedParts [
+
+	^ true
+]
+
 { #category : 'evaluating' }
 JSONPathAbsoluteQuery >> nodesFor: aNode in: anEvaluation do: aBlock [
 
-	| nodes |
-	nodes := anEvaluation nodesOf: self from: [
-			         Array streamContents: [ :stream |
-					         super nodesFor: anEvaluation root in: anEvaluation do: [ :node | stream nextPut: node ] ] ].
-	nodes do: aBlock
+	super nodesFor: anEvaluation root in: anEvaluation do: aBlock
 ]

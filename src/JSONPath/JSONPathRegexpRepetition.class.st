@@ -49,8 +49,9 @@ JSONPathRegexpRepetition >> enter: anExpansion before: anAgenda [
 
 { #category : 'comparing' }
 JSONPathRegexpRepetition >> hash [
+	"The bounds are often equal, and would cancel each other without the multiplication."
 
-	^ (node hash bitXor: minimum hash) bitXor: maximum hash
+	^ ((node hash bitXor: minimum hash) hashMultiply bitXor: maximum hash) hashMultiply
 ]
 
 { #category : 'initialization' }

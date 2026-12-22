@@ -57,6 +57,12 @@ JSONPathFunction >> canBe: aType [
 	^ aType = self class resultType
 ]
 
+{ #category : 'testing' }
+JSONPathFunction >> hasOnlyFixedParts [
+
+	^ arguments allSatisfy: [ :argument | argument isFixed ]
+]
+
 { #category : 'initialization' }
 JSONPathFunction >> initializeArguments: aCollection [
 

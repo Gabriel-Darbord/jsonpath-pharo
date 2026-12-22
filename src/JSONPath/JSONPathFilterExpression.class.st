@@ -8,6 +8,8 @@ I can have up to three uses, the types of RFC 9535, section 2.4.1:
 - #nodes: I give nodes, see #nodesFor:in:do:
 
 The parser asks me #canBe: before it uses me as one of them. An expression that would misuse me is invalid, so I am never evaluated for a type I do not have.
+
+The parser also asks me for #onceIfFixed, so that a part without `@` is not evaluated again for each node.
 "
 Class {
 	#name : 'JSONPathFilterExpression',
@@ -28,4 +30,27 @@ JSONPathFilterExpression >> canBe: aType [
 	"The type is #logical, #value or #nodes."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'testing' }
+JSONPathFilterExpression >> hasOnlyFixedParts [
+	"Whether I give the same for all the nodes because my parts do."
+
+	^ false
+]
+
+{ #category : 'testing' }
+JSONPathFilterExpression >> isFixed [
+	"Whether I am known to give the same for all the nodes, at no cost after the first one."
+
+	^ false
+]
+
+{ #category : 'converting' }
+JSONPathFilterExpression >> onceIfFixed [
+	"Answer an expression that gives what I give, and is evaluated only once when that never changes."
+
+	^ self hasOnlyFixedParts
+		  ifTrue: [ JSONPathFixedExpression of: self ]
+		  ifFalse: [ self ]
 ]
