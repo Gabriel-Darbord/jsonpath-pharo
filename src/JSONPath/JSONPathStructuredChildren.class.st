@@ -1,7 +1,7 @@
 "
 I give the children of an object or an array that have children themselves, one at a time.
 
-I make the node of an element only when it is asked for, as the first match can be long before the end of a large array.
+I look at an element of an array only when it is asked for, as the first match can be long before the end of a large array.
 "
 Class {
 	#name : 'JSONPathStructuredChildren',
@@ -9,7 +9,8 @@ Class {
 	#instVars : [
 		'node',
 		'members',
-		'position'
+		'position',
+		'count'
 	],
 	#category : 'JSONPath',
 	#package : 'JSONPath'
@@ -26,32 +27,20 @@ JSONPathStructuredChildren >> initializeNode: aNode [
 
 	node := aNode.
 	position := 0.
-	node isObject ifTrue: [ members := Array streamContents: [ :stream | node childrenDo: [ :child | stream nextPut: child ] ] ]
+	node isObject
+		ifTrue: [
+				members := node structuredMembers.
+				count := members size ]
+		ifFalse: [ count := node elementCount ]
 ]
 
 { #category : 'accessing' }
 JSONPathStructuredChildren >> next [
 	"Answer nil when there is none left."
 
-	^ members
-		  ifNil: [ self nextElement ]
-		  ifNotNil: [ self nextMember ]
-]
-
-{ #category : 'private' }
-JSONPathStructuredChildren >> nextElement [
-
-	[ position < node elementCount ] whileTrue: [
+	[ position < count ] whileTrue: [
 			position := position + 1.
+			members ifNotNil: [ ^ members at: position ].
 			(JSONPathNode isStructured: (node value at: position)) ifTrue: [ ^ node elementAt: position - 1 ] ].
-	^ nil
-]
-
-{ #category : 'private' }
-JSONPathStructuredChildren >> nextMember [
-
-	[ position < members size ] whileTrue: [
-			position := position + 1.
-			(members at: position) isStructured ifTrue: [ ^ members at: position ] ].
 	^ nil
 ]

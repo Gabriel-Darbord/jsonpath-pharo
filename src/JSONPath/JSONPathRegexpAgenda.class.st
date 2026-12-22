@@ -41,7 +41,7 @@ JSONPathRegexpAgenda >> first [
 	^ first
 ]
 
-{ #category : 'accessing' }
+{ #category : 'initialization' }
 JSONPathRegexpAgenda >> forgetExpansion [
 
 	expansion := nil

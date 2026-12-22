@@ -49,7 +49,7 @@ JSONPathRegexpCharacters class >> unionOf: aCollection [
 	aCollection do: [ :set | set rangesDo: [ :low :high | pairs add: low -> high ] ].
 	ranges := OrderedCollection new.
 	(pairs asArray sort: [ :one :other | one key <= other key ]) do: [ :pair |
-			(ranges notEmpty and: [ pair key <= (ranges last + 1) ])
+			(ranges isNotEmpty and: [ pair key <= (ranges last + 1) ])
 				ifTrue: [ ranges at: ranges size put: (ranges last max: pair value) ]
 				ifFalse: [
 						ranges

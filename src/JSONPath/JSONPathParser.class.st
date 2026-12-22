@@ -133,22 +133,22 @@ JSONPathParser >> parseArgumentOf: aFunctionClass at: anIndex [
 { #category : 'parsing - filters' }
 JSONPathParser >> parseBasicCondition [
 
-	| start expression |
+	| start operand |
 	(self peekFor: $!) ifTrue: [
 			self skipBlanks.
 			^ JSONPathNot condition: self parseNegatedCondition ].
 	self peek = $( ifTrue: [ ^ self parseParenthesizedCondition ].
 	start := position.
-	expression := self parseOperand.
+	operand := self parseOperand.
 	self skipBlanks.
 	^ self parseComparisonOperator
 		  ifNil: [
-				  self check: expression canBe: #logical at: start.
-				  expression ]
+				  self check: operand canBe: #logical at: start.
+				  operand ]
 		  ifNotNil: [ :operator |
-				  self check: expression canBe: #value at: start.
+				  self check: operand canBe: #value at: start.
 				  self skipBlanks.
-				  self compare: expression with: self parseComparedOperand by: operator ]
+				  self compare: operand with: self parseComparedOperand by: operator ]
 ]
 
 { #category : 'parsing' }
@@ -310,12 +310,12 @@ JSONPathParser >> parseInteger [
 JSONPathParser >> parseNegatedCondition [
 	"A comparison is negated in parentheses only."
 
-	| start expression |
+	| start operand |
 	self peek = $( ifTrue: [ ^ self parseParenthesizedCondition ].
 	start := position.
-	expression := self parseOperand.
-	self check: expression canBe: #logical at: start.
-	^ expression
+	operand := self parseOperand.
+	self check: operand canBe: #logical at: start.
+	^ operand
 ]
 
 { #category : 'parsing - numbers' }

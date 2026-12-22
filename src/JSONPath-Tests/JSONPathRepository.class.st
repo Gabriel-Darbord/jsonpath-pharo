@@ -20,8 +20,8 @@ JSONPathRepository class >> directory [
 		                registrationForClassNamed: 'BaselineOfJSONPath'
 		                ifAbsent: [ ^ self error: 'JSONPath was not loaded with its baseline: where is its repository?' ].
 	description := registration repositoryDescriptions first.
-	(description beginsWith: 'tonel://') ifFalse: [ ^ self error: 'No directory in ' , description ].
-	^ (description withoutPrefix: 'tonel://') asFileReference parent
+	(#( 'tonel' 'filetree' ) includes: (description copyUpTo: $:)) ifFalse: [ ^ self error: 'No directory in ' , description ].
+	^ ((description copyAfter: $:) withoutPrefix: '//') asFileReference parent
 ]
 
 { #category : 'accessing' }
@@ -29,7 +29,7 @@ JSONPathRepository class >> fileAt: aPath [
 	"The path is an Array of names, from the directory of the repository."
 
 	| file |
-	file := aPath inject: self directory into: [ :directory :name | directory / name ].
+	file := aPath inject: self directory into: [ :parent :each | parent / each ].
 	file exists ifFalse: [ ^ self error: 'There is no file ' , file fullName ].
 	^ file
 ]

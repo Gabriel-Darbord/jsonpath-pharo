@@ -152,6 +152,17 @@ JSONPathNode >> printOn: aStream [
 ]
 
 { #category : 'accessing' }
+JSONPathNode >> structuredMembers [
+	"Answer the members of an object that have children themselves."
+
+	| members |
+	members := OrderedCollection new.
+	value keysAndValuesDo: [ :name :member |
+		(self class isStructured: member) ifTrue: [ members addLast: (self childValue: member key: name) ] ].
+	^ members
+]
+
+{ #category : 'accessing' }
 JSONPathNode >> value [
 
 	^ value
@@ -161,7 +172,7 @@ JSONPathNode >> value [
 JSONPathNode >> withStructuredDescendantsDo: aBlock [
 	"Visit a node before its children, and the elements of an array in their order. Leave out the values without children, as nothing can be selected from them.
 
-	The nodes on the way down are in a collection rather than in the stack of the process, which a deep value would fill."
+	The nodes on the way down are in a collection. A recursion would keep some contexts for each of them, which costs much more in a deep value."
 
 	| pending |
 	self isStructured ifFalse: [ ^ self ].

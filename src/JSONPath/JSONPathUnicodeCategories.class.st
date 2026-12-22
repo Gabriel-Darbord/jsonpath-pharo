@@ -70,8 +70,8 @@ JSONPathUnicodeCategories class >> readCategories [
 
 	| read |
 	read := Dictionary new.
-	self ranges pairsDo: [ :name :ranges | read at: name put: (JSONPathRegexpCharacters ranges: ranges) ].
-	(read keys groupedBy: [ :name | name first: 1 ]) keysAndValuesDo: [ :letter :names |
-		read at: letter put: (JSONPathRegexpCharacters unionOf: (names collect: [ :name | read at: name ])) ].
+	self ranges pairsDo: [ :category :bounds | read at: category put: (JSONPathRegexpCharacters ranges: bounds) ].
+	(read keys groupedBy: [ :category | category first: 1 ]) keysAndValuesDo: [ :letter :group |
+		read at: letter put: (JSONPathRegexpCharacters unionOf: (group collect: [ :category | read at: category ])) ].
 	^ read
 ]

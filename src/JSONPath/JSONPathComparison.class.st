@@ -55,7 +55,7 @@ JSONPathComparison >> doChildrenOf: aValue equal: anotherValue pendingIn: pendin
 
 { #category : 'comparing' }
 JSONPathComparison >> does: aValue equal: anotherValue [
-	"The arrays and objects still to compare are in a collection rather than in the stack of the process, which a deep value would fill."
+	"The arrays and objects still to compare are in a collection. A recursion would keep some contexts for each of them, which costs much more in a deep value."
 
 	| pending |
 	aValue == anotherValue ifTrue: [ ^ true ].
