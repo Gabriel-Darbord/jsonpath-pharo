@@ -1,5 +1,7 @@
 "
 I am a number, a string, true, false or null written in the expression.
+
+	'$[?@ == null]' asJSONPath pathsIn: #( 1 nil ). ""#('$[1]')""
 "
 Class {
 	#name : 'JSONPathLiteral',

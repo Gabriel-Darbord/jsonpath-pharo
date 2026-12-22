@@ -33,6 +33,13 @@ JSONPathComplianceCase >> detail [
 	^ detail
 ]
 
+{ #category : 'running' }
+JSONPathComplianceCase >> failWith: aString [
+
+	detail := aString.
+	^ #failed
+]
+
 { #category : 'initialization' }
 JSONPathComplianceCase >> initializeFromJSON: aDictionary [
 	"A case has one result, or several when the order of the members of an object leaves a choice. Each comes with the paths that go with it."
@@ -45,7 +52,10 @@ JSONPathComplianceCase >> initializeFromJSON: aDictionary [
 	acceptedResults := aDictionary
 		                   at: 'results'
 		                   ifPresent: [ :results |
-			                   results with: (aDictionary at: 'results_paths') collect: [ :values :paths | { values. paths } ] ]
+				                   results with: (aDictionary at: 'results_paths') collect: [ :values :paths |
+						                   {
+							                   values.
+							                   paths } ] ]
 		                   ifAbsent: [
 				                   { {
 					                   (aDictionary at: 'result').
@@ -71,11 +81,11 @@ JSONPathComplianceCase >> outcome [
 ]
 
 { #category : 'running' }
-JSONPathComplianceCase >> outcomeOf: anError [
+JSONPathComplianceCase >> outcomeOfRejection: anError [
+	"The library says that the expression is invalid."
 
-	(isInvalid and: [ anError class = JSONPathInvalidExpression ]) ifTrue: [ ^ #passed ].
-	detail := anError description.
-	^ #failed
+	isInvalid ifTrue: [ ^ #passed ].
+	^ self failWith: anError description
 ]
 
 { #category : 'printing' }
@@ -98,23 +108,22 @@ JSONPathComplianceCase >> run [
 
 	outcome := [ self runExpression ]
 		           on: Error
-		           do: [ :error | error return: (self outcomeOf: error) ]
+		           do: [ :error | error return: (self failWith: error description) ]
 ]
 
 { #category : 'running' }
 JSONPathComplianceCase >> runExpression [
 
 	| path result |
-	path := JSONPath parse: selector.
-	isInvalid ifTrue: [
-			detail := 'the invalid expression was accepted'.
-			^ #failed ].
+	path := [ JSONPath parse: selector ]
+		        on: JSONPathInvalidExpression
+		        do: [ :error | ^ self outcomeOfRejection: error ].
+	isInvalid ifTrue: [ ^ self failWith: 'the invalid expression was accepted' ].
 	result := {
 		          (path valuesIn: document).
 		          (path pathsIn: document) }.
 	(acceptedResults includes: result) ifTrue: [ ^ #passed ].
-	detail := 'got ' , result printString.
-	^ #failed
+	^ self failWith: 'got ' , result printString
 ]
 
 { #category : 'accessing' }

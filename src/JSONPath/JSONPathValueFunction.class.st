@@ -1,5 +1,7 @@
 "
 I am `value`: the value of the node a query selects. When it selects none, or more than one, there is no value.
+
+	'$[?value(@.*) == 7]' asJSONPath valuesIn: #( #( 7 ) #( 7 8 ) ). ""#(#(7))""
 "
 Class {
 	#name : 'JSONPathValueFunction',
@@ -30,11 +32,11 @@ JSONPathValueFunction class >> resultType [
 { #category : 'evaluating' }
 JSONPathValueFunction >> valueFor: aNode in: anEvaluation [
 
-	| found |
+	| nothing value |
+	nothing := JSONPathNothing uniqueInstance.
+	value := nothing.
 	arguments first nodesFor: aNode in: anEvaluation do: [ :node |
-			found ifNotNil: [ ^ JSONPathNothing uniqueInstance ].
-			found := node ].
-	^ found
-		  ifNil: [ JSONPathNothing uniqueInstance ]
-		  ifNotNil: [ found value ]
+			value == nothing ifFalse: [ ^ nothing ].
+			value := node value ].
+	^ value
 ]

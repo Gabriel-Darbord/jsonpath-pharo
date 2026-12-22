@@ -2,6 +2,8 @@
 I am a part of a filter without `@`: `$.limit`, or `count($.items[*]) > 0`. I give the same whatever the node the filter tests, so I evaluate my expression for the first one only. The evaluation keeps the result, see JSONPathEvaluation.
 
 I keep what the filter needs, not the nodes behind it: to know whether a query selects a node, I stop at the first one.
+
+	'$[?@ == count($[*])]' asJSONPath valuesIn: #( 1 2 3 ). ""#(3)""
 "
 Class {
 	#name : 'JSONPathFixedExpression',

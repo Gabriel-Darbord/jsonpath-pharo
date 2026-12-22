@@ -1,5 +1,7 @@
 "
 I hold for a node or not, and have no other use.
+
+	'$[?@ == 2]' asJSONPath pathsIn: #( 1 2 ). ""#('$[1]')""
 "
 Class {
 	#name : 'JSONPathCondition',

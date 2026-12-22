@@ -1,5 +1,9 @@
 "
 I am one step of a path. I apply my selectors to a node the previous step selected, or to more: my subclasses say which.
+
+This path has two steps:
+
+	'$.a[0]' asJSONPath valuesIn: (Dictionary with: 'a' -> #( 7 8 )). ""#(7)""
 "
 Class {
 	#name : 'JSONPathSegment',

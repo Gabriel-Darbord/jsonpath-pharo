@@ -1,5 +1,7 @@
 "
 I select the members of an object and the elements of an array for which my condition holds: `?@.price < 10`.
+
+	'$[?@ < 10]' asJSONPath valuesIn: #( 8 12 ). ""#(8)""
 "
 Class {
 	#name : 'JSONPathFilterSelector',

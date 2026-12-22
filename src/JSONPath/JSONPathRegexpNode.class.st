@@ -1,5 +1,7 @@
 "
 I am a part of a regular expression. I say what can be taken next when it is my turn to match.
+
+	(JSONPathRegexpParser on: 'a*') parse matchesEmpty. ""true""
 "
 Class {
 	#name : 'JSONPathRegexpNode',

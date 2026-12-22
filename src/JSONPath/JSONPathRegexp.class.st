@@ -53,7 +53,6 @@ JSONPathRegexp >> agendaWith: aNode before: anAgenda [
 
 { #category : 'private' }
 JSONPathRegexp >> forgetStates [
-
 	"An agenda can still be reached from the state being used. Without its expansion, it does not lead to all the others."
 
 	agendas ifNotNil: [ agendas do: [ :agenda | agenda forgetExpansion ] ].
@@ -64,10 +63,16 @@ JSONPathRegexp >> forgetStates [
 ]
 
 { #category : 'initialization' }
+JSONPathRegexp >> initialize [
+
+	super initialize.
+	self forgetStates
+]
+
+{ #category : 'initialization' }
 JSONPathRegexp >> initializeTree: aNode [
 
-	tree := aNode.
-	self forgetStates
+	tree := aNode
 ]
 
 { #category : 'matching' }
@@ -76,11 +81,10 @@ JSONPathRegexp >> isFoundIn: aString [
 
 	| state |
 	state := self searchStart.
-	state isFinal ifTrue: [ ^ true ].
-	aString do: [ :character |
-			state := state after: character.
-			state isFinal ifTrue: [ ^ true ] ].
-	^ false
+	^ state isFinal or: [
+			  aString anySatisfy: [ :character |
+					  state := state after: character.
+					  state isFinal ] ]
 ]
 
 { #category : 'private' }
@@ -91,14 +95,13 @@ JSONPathRegexp >> matchStart [
 
 { #category : 'matching' }
 JSONPathRegexp >> matches: aString [
-	"Whether the whole string matches."
+	"Whether the whole string matches. A dead state stays dead, so there is no need to read the rest."
 
 	| state |
 	state := self matchStart.
-	aString do: [ :character |
-			state isDead ifTrue: [ ^ false ].
-			state := state after: character ].
-	^ state isFinal
+	^ (aString allSatisfy: [ :character |
+			   state := state after: character.
+			   state isDead not ]) and: [ state isFinal ]
 ]
 
 { #category : 'private' }
@@ -108,8 +111,7 @@ JSONPathRegexp >> searchStart [
 	^ searchStart ifNil: [
 			  | skip |
 			  skip := JSONPathRegexpRepetition of: JSONPathRegexpCharacters all from: 0 to: nil.
-			  searchStart := self stateWith: {
-					                 (self agendaWith: skip before: (self agendaWith: tree before: nil)) } ]
+			  searchStart := self stateWith: { (self agendaWith: skip before: (self agendaWith: tree before: nil)) } ]
 ]
 
 { #category : 'private' }
@@ -118,8 +120,7 @@ JSONPathRegexp >> stateWith: someAgendas [
 
 	| state |
 	weight > self class maximumWeight ifTrue: [ self forgetStates ].
-	state := JSONPathRegexpState on: self.
-	someAgendas do: [ :agenda | state add: agenda ].
+	state := JSONPathRegexpState on: self startingWith: someAgendas.
 	weight := weight + 1 + state size.
 	^ states like: state ifAbsent: [ states add: state ]
 ]

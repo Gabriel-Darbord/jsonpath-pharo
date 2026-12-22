@@ -23,12 +23,10 @@ JSONPathComplianceCaseTest >> assert: aString hasOutcome: aSymbol [
 JSONPathComplianceCaseTest >> testAnyListedResultPasses [
 
 	self
-		assert:
-			'{"name": "", "selector": "$[0]", "document": [1], "results": [[2], [1]], "results_paths": [["$[1]"], ["$[0]"]]}'
+		assert: '{"name": "", "selector": "$[0]", "document": [1], "results": [[2], [1]], "results_paths": [["$[1]"], ["$[0]"]]}'
 		hasOutcome: #passed.
 	self
-		assert:
-			'{"name": "", "selector": "$[0]", "document": [1], "results": [[2], [1]], "results_paths": [["$[0]"], ["$[1]"]]}'
+		assert: '{"name": "", "selector": "$[0]", "document": [1], "results": [[2], [1]], "results_paths": [["$[0]"], ["$[1]"]]}'
 		hasOutcome: #failed
 ]
 
@@ -37,9 +35,7 @@ JSONPathComplianceCaseTest >> testInvalidExpression [
 
 	self assert: '{"name": "", "selector": "$[", "invalid_selector": true}' hasOutcome: #passed.
 	self assert: '{"name": "", "selector": "$", "invalid_selector": true}' hasOutcome: #failed.
-	self
-		assert: '{"name": "", "selector": "$[", "document": 1, "result": [], "result_paths": []}'
-		hasOutcome: #failed
+	self assert: '{"name": "", "selector": "$[", "document": 1, "result": [], "result_paths": []}' hasOutcome: #failed
 ]
 
 { #category : 'tests' }

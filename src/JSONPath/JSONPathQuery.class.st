@@ -4,6 +4,8 @@ I am the segments of a path, applied one after the other from the node I am eval
 I give each node as soon as I find it, before looking for the next one. Whoever needs only the first can stop there.
 
 In a filter I am a condition, which holds when I select a node, whatever its value. I am a value only when I am singular: written so that I cannot select two nodes.
+
+	'$[?@[0]]' asJSONPath valuesIn: #( #( nil ) #( ) ). ""#(#(nil))""
 "
 Class {
 	#name : 'JSONPathQuery',
@@ -46,7 +48,11 @@ JSONPathQuery >> initializeSegments: aCollection isSingular: aBoolean [
 { #category : 'evaluating' }
 JSONPathQuery >> nodesFor: aNode in: anEvaluation do: aBlock [
 
-	self selectFrom: aNode segment: 1 in: anEvaluation do: aBlock
+	self
+		selectFrom: aNode
+		segment: 1
+		in: anEvaluation
+		do: aBlock
 ]
 
 { #category : 'private' }
@@ -54,7 +60,11 @@ JSONPathQuery >> selectFrom: aNode segment: anIndex in: anEvaluation do: aBlock 
 
 	anIndex > segments size ifTrue: [ ^ aBlock value: aNode ].
 	(segments at: anIndex) selectFrom: aNode in: anEvaluation do: [ :selected |
-		self selectFrom: selected segment: anIndex + 1 in: anEvaluation do: aBlock ]
+			self
+				selectFrom: selected
+				segment: anIndex + 1
+				in: anEvaluation
+				do: aBlock ]
 ]
 
 { #category : 'evaluating' }

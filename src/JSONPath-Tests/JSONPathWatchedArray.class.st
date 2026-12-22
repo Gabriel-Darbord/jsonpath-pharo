@@ -16,7 +16,7 @@ Class {
 { #category : 'instance creation' }
 JSONPathWatchedArray class >> on: anArray [
 
-	^ self basicNew initializeElements: anArray
+	^ self new initializeElements: anArray
 ]
 
 { #category : 'accessing' }
@@ -27,10 +27,16 @@ JSONPathWatchedArray >> at: anIndex [
 ]
 
 { #category : 'initialization' }
+JSONPathWatchedArray >> initialize [
+
+	super initialize.
+	reads := 0
+]
+
+{ #category : 'initialization' }
 JSONPathWatchedArray >> initializeElements: anArray [
 
-	elements := anArray.
-	reads := 0
+	elements := anArray
 ]
 
 { #category : 'accessing' }

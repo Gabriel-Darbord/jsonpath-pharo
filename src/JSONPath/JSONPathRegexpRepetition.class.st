@@ -2,6 +2,8 @@
 I match my node several times, between a minimum and a maximum: `a*`, `a+`, `a?` or `a{2,5}`. The maximum is nil when there is none.
 
 I match one time, then what a repetition with bounds one lower matches. So the bounds of an expression cost nothing until a string is long enough to reach them.
+
+	(JSONPathRegexp parse: 'a{2,5}') matches: 'aaa'. ""true""
 "
 Class {
 	#name : 'JSONPathRegexpRepetition',
@@ -32,7 +34,7 @@ JSONPathRegexpRepetition class >> of: aNode from: aMinimum to: aMaximum [
 JSONPathRegexpRepetition >> = anObject [
 
 	^ self species = anObject species and: [
-			  node == anObject node and: [ minimum = anObject minimum and: [ maximum = anObject maximum ] ] ]
+		  node == anObject node and: [ minimum = anObject minimum and: [ maximum = anObject maximum ] ] ]
 ]
 
 { #category : 'matching' }

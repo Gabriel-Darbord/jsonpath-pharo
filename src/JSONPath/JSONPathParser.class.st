@@ -4,6 +4,8 @@ I parse a JSONPath expression into a JSONPathQuery, following the grammar of RFC
 I also check what the grammar alone does not say: that each part of a filter is used for something it can be, see JSONPathFilterExpression, and that a function exists and gets the arguments it takes. An expression I accept can be evaluated on any value.
 
 I stop at the first problem and signal it with its position.
+
+	(JSONPathParser on: '$.books[0]') parse. ""a JSONPathQuery""
 "
 Class {
 	#name : 'JSONPathParser',
@@ -34,8 +36,7 @@ JSONPathParser >> check: anExpression canBe: aType at: aPosition [
 JSONPathParser >> compare: anExpression with: anotherExpression by: anOperator [
 
 	anOperator = '==' ifTrue: [ ^ JSONPathEqual left: anExpression right: anotherExpression ].
-	anOperator = '!=' ifTrue: [
-		^ JSONPathNot condition: (JSONPathEqual left: anExpression right: anotherExpression) onceIfFixed ].
+	anOperator = '!=' ifTrue: [ ^ JSONPathNot condition: (JSONPathEqual left: anExpression right: anotherExpression) onceIfFixed ].
 	anOperator = '<' ifTrue: [ ^ JSONPathLess left: anExpression right: anotherExpression ].
 	anOperator = '<=' ifTrue: [ ^ JSONPathLessOrEqual left: anExpression right: anotherExpression ].
 	anOperator = '>' ifTrue: [ ^ JSONPathLess left: anotherExpression right: anExpression ].
@@ -51,8 +52,8 @@ JSONPathParser >> decimal: digits scale: anInteger [
 	value = 0 ifTrue: [ ^ 0 ].
 	magnitude := digits size + anInteger.
 	magnitude > 400 ifTrue: [
-		digits first = $0 ifFalse: [ ^ Float infinity ].
-		^ self decimal: value printString scale: anInteger ].
+			digits first = $0 ifFalse: [ ^ Float infinity ].
+			^ self decimal: value printString scale: anInteger ].
 	magnitude < -400 ifTrue: [ ^ 0 ].
 	^ (value * (10 raisedTo: anInteger)) asFloat
 ]
@@ -123,8 +124,7 @@ JSONPathParser >> parseArgumentOf: aFunctionClass at: anIndex [
 
 	| start argument |
 	start := position.
-	anIndex > aFunctionClass parameterTypes size ifTrue: [
-		^ self invalid: 'Too many arguments for ' , aFunctionClass functionName ].
+	anIndex > aFunctionClass parameterTypes size ifTrue: [ ^ self invalid: 'Too many arguments for ' , aFunctionClass functionName ].
 	argument := self parseOperand.
 	self check: argument canBe: (aFunctionClass parameterTypes at: anIndex) at: start.
 	^ argument
@@ -158,10 +158,10 @@ JSONPathParser >> parseBracketedSelectors [
 	(self peekFor: $[) ifFalse: [ ^ self invalid: 'Expected . or [' ].
 	selectors := OrderedCollection new.
 	[
-	self skipBlanks.
-	selectors add: self parseSelector.
-	self skipBlanks.
-	self peekFor: $, ] whileTrue.
+		self skipBlanks.
+		selectors add: self parseSelector.
+		self skipBlanks.
+		self peekFor: $, ] whileTrue.
 	(self peekFor: $]) ifFalse: [ ^ self invalid: 'Expected , or ]' ].
 	^ selectors asArray
 ]
@@ -175,10 +175,10 @@ JSONPathParser >> parseCallOf: aFunctionClass [
 	self skipBlanks.
 	self peek = $) ifFalse: [
 			[
-			self skipBlanks.
-			arguments add: (self parseArgumentOf: aFunctionClass at: arguments size + 1).
-			self skipBlanks.
-			self peekFor: $, ] whileTrue ].
+				self skipBlanks.
+				arguments add: (self parseArgumentOf: aFunctionClass at: arguments size + 1).
+				self skipBlanks.
+				self peekFor: $, ] whileTrue ].
 	self peek = $) ifFalse: [ ^ self invalid: 'Expected , or )' ].
 	arguments size < aFunctionClass parameterTypes size ifTrue: [
 		^ self invalid: 'Missing argument for ' , aFunctionClass functionName ].
@@ -218,9 +218,9 @@ JSONPathParser >> parseConditionsSeparatedBy: anOperator with: aBlock [
 
 	^ Array streamContents: [ :stream |
 			  [
-			  stream nextPut: aBlock value.
-			  self skipBlanks.
-			  self peekForAll: anOperator ] whileTrue: [ self skipBlanks ] ]
+				  stream nextPut: aBlock value.
+				  self skipBlanks.
+				  self peekForAll: anOperator ] whileTrue: [ self skipBlanks ] ]
 ]
 
 { #category : 'parsing - filters' }
@@ -241,7 +241,7 @@ JSONPathParser >> parseEscapeQuotedBy: aQuote [
 	start := position - 1.
 	self atEnd ifTrue: [ ^ self invalid: 'Expected an escape' ].
 	character := self next.
-	(character = aQuote or: [ #( $\ $/ ) includes: character ]) ifTrue: [ ^ character ].
+	(character = aQuote or: [ '\/' includes: character ]) ifTrue: [ ^ character ].
 	character = $u ifTrue: [ ^ self parseUnicodeEscapeFrom: start ].
 	control := 'bfnrt' indexOf: character ifAbsent: [ ^ self invalid: 'Unknown escape' at: start ].
 	^ Character value: (#( 8 12 10 13 9 ) at: control)
@@ -344,7 +344,7 @@ JSONPathParser >> parseOperand [
 
 	| character |
 	character := self peek.
-	(#( $' $" ) includes: character) ifTrue: [ ^ JSONPathLiteral value: self parseString ].
+	('''"' includes: character) ifTrue: [ ^ JSONPathLiteral value: self parseString ].
 	(self isAtDigit or: [ character = $- ]) ifTrue: [ ^ JSONPathLiteral value: self parseNumber ].
 	(self peekFor: $@) ifTrue: [ ^ self parseQueryOf: JSONPathQuery ].
 	(self peekFor: $$) ifTrue: [ ^ self parseQueryOf: JSONPathAbsoluteQuery ].
@@ -354,8 +354,10 @@ JSONPathParser >> parseOperand [
 
 { #category : 'parsing' }
 JSONPathParser >> parseOptionalInteger [
+	"Answer nil when there is none here."
 
-	^ (self isAtDigit or: [ self peek = $- ]) ifTrue: [ self parseInteger ]
+	(self isAtDigit or: [ self peek = $- ]) ifFalse: [ ^ nil ].
+	^ self parseInteger
 ]
 
 { #category : 'parsing - filters' }
@@ -377,9 +379,9 @@ JSONPathParser >> parseQueryOf: aClass [
 	isSingular := true.
 	segments := Array streamContents: [ :stream |
 			            [
-			            self skipBlanks.
-			            start := position.
-			            #( $. $[ ) includes: self peek ] whileTrue: [
+				            self skipBlanks.
+				            start := position.
+				            '.[' includes: self peek ] whileTrue: [
 					            | segment |
 					            segment := self parseSegment.
 					            isSingular := isSingular and: [ self isSingular: segment from: start ].
@@ -402,9 +404,9 @@ JSONPathParser >> parseSelector [
 
 	| character |
 	character := self peek.
-	(#( $' $" ) includes: character) ifTrue: [ ^ JSONPathNameSelector named: self parseString ].
+	('''"' includes: character) ifTrue: [ ^ JSONPathNameSelector named: self parseString ].
 	(self peekFor: $*) ifTrue: [ ^ JSONPathWildcardSelector new ].
-	(self isAtDigit or: [ #( $- $: ) includes: character ]) ifTrue: [ ^ self parseIndexOrSlice ].
+	(self isAtDigit or: [ '-:' includes: character ]) ifTrue: [ ^ self parseIndexOrSlice ].
 	(self peekFor: $?) ifTrue: [
 			self skipBlanks.
 			^ JSONPathFilterSelector condition: self parseCondition ].
@@ -456,7 +458,7 @@ JSONPathParser >> parseUnicodeEscapeFrom: start [
 		^ self invalid: 'Unpaired surrogate' at: start ].
 	low := self parseHexadecimalCode.
 	(self isLowSurrogate: low) ifFalse: [ ^ self invalid: 'Unpaired surrogate' at: start ].
-	^ Character value: 16r10000 + ((high - 16rD800) * 16r400) + (low - 16rDC00)
+	^ Character value: 16r10000 + (high - 16rD800 * 16r400) + (low - 16rDC00)
 ]
 
 { #category : 'parsing' }
@@ -477,7 +479,7 @@ JSONPathParser >> parseWord [
 	[ self isAtWordStart or: [ self isAtDigit or: [ self peek = $_ ] ] ] whileTrue: [ self next ].
 	word := expression copyFrom: start to: position - 1.
 	(self peekFor: $() ifTrue: [
-			^ self parseCallOf: (JSONPathFunction named: word ifNone: [ ^ self invalid: 'Unknown function ' , word at: start ]) ].
+		^ self parseCallOf: (JSONPathFunction named: word ifNone: [ ^ self invalid: 'Unknown function ' , word at: start ]) ].
 	word = 'true' ifTrue: [ ^ JSONPathLiteral value: true ].
 	word = 'false' ifTrue: [ ^ JSONPathLiteral value: false ].
 	word = 'null' ifTrue: [ ^ JSONPathLiteral value: nil ].

@@ -6,6 +6,8 @@ I compare two values as RFC 9535 says in section 2.3.5.2.2, which is not how Pha
 - Two strings are compared character by character, in the order of their code points.
 - Two arrays are equal when their elements are, and two objects when they have the same names with equal values. The class of the collection does not count.
 - Only two numbers or two strings have an order.
+
+	'$[?@ == 1]' asJSONPath valuesIn: #( 1 1.0 '1' nil ). ""#(1 1.0)""
 "
 Class {
 	#name : 'JSONPathComparison',
@@ -38,12 +40,19 @@ JSONPathComparison >> compare: aValue with: anotherValue [
 ]
 
 { #category : 'private' }
+JSONPathComparison >> compareNumber: aNumber with: anotherNumber by: aBlock [
+	"Two integers are compared exactly, any other two as doubles."
+
+	(aNumber isInteger and: [ anotherNumber isInteger ]) ifTrue: [ ^ aBlock value: aNumber value: anotherNumber ].
+	^ aBlock value: aNumber asFloat value: anotherNumber asFloat
+]
+
+{ #category : 'private' }
 JSONPathComparison >> doChildrenOf: aValue equal: anotherValue pendingIn: pending [
 
 	(JSONPathNode isArray: aValue) ifTrue: [
 			((JSONPathNode isArray: anotherValue) and: [ aValue size = anotherValue size ]) ifFalse: [ ^ false ].
-			aValue with: anotherValue do: [ :each :other |
-				(self mayElement: each equal: other pendingIn: pending) ifFalse: [ ^ false ] ].
+			aValue with: anotherValue do: [ :each :other | (self mayElement: each equal: other pendingIn: pending) ifFalse: [ ^ false ] ].
 			^ true ].
 	((JSONPathNode isObject: anotherValue) and: [ aValue size = anotherValue size ]) ifFalse: [ ^ false ].
 	aValue keysAndValuesDo: [ :name :each |
@@ -73,9 +82,7 @@ JSONPathComparison >> does: aValue equal: anotherValue [
 JSONPathComparison >> does: aValue precede: anotherValue [
 
 	(aValue isNumber and: [ anotherValue isNumber ]) ifTrue: [
-			^ (aValue isInteger and: [ anotherValue isInteger ])
-				  ifTrue: [ aValue < anotherValue ]
-				  ifFalse: [ aValue asFloat < anotherValue asFloat ] ].
+		^ self compareNumber: aValue with: anotherValue by: [ :one :other | one < other ] ].
 	^ aValue isString and: [ anotherValue isString and: [ aValue < anotherValue ] ]
 ]
 
@@ -83,9 +90,7 @@ JSONPathComparison >> does: aValue precede: anotherValue [
 JSONPathComparison >> doesPrimitive: aValue equal: anotherValue [
 
 	(aValue isNumber and: [ anotherValue isNumber ]) ifFalse: [ ^ aValue = anotherValue ].
-	^ (aValue isInteger and: [ anotherValue isInteger ])
-		  ifTrue: [ aValue = anotherValue ]
-		  ifFalse: [ aValue asFloat = anotherValue asFloat ]
+	^ self compareNumber: aValue with: anotherValue by: [ :one :other | one = other ]
 ]
 
 { #category : 'testing' }

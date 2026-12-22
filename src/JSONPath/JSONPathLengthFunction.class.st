@@ -1,5 +1,7 @@
 "
 I am `length`: the number of characters of a string, of elements of an array or of members of an object. Any other value, and a missing one, has no length.
+
+	'$[?length(@) == 2]' asJSONPath valuesIn: #( 'ab' #( 7 8 ) 2 ). ""#('ab' #(7 8))""
 "
 Class {
 	#name : 'JSONPathLengthFunction',

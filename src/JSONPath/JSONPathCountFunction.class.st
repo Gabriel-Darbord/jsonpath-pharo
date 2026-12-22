@@ -1,5 +1,7 @@
 "
 I am `count`: how many nodes a query selects.
+
+	'$[?count(@.*) == 2]' asJSONPath valuesIn: #( #( 7 ) #( 7 8 ) ). ""#(#(7 8))""
 "
 Class {
 	#name : 'JSONPathCountFunction',

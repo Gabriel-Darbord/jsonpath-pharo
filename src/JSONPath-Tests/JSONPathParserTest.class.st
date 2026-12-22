@@ -1,22 +1,27 @@
+"
+I check which expressions are invalid, and the position of what is wrong in each of them:
+
+	self assert: '$[0' isInvalidAt: 4
+"
 Class {
 	#name : 'JSONPathParserTest',
 	#superclass : 'TestCase',
-	#category : 'JSONPath-Tests',
-	#package : 'JSONPath-Tests'
+	#category : 'JSONPath-Tests-Parsing',
+	#package : 'JSONPath-Tests',
+	#tag : 'Parsing'
 }
 
 { #category : 'asserting' }
 JSONPathParserTest >> assert: anExpression isInvalidAt: aPosition [
+	"What is found is nil when the expression is accepted."
 
-	| error |
-	error := [
-	         JSONPath parse: anExpression.
-	         nil ]
+	| found |
+	found := [
+		         JSONPath parse: anExpression.
+		         nil ]
 		         on: JSONPathInvalidExpression
-		         do: [ :signaled | signaled return: signaled ].
-	self assert: error isNotNil description: [ anExpression , ' was accepted' ].
-	self assert: error expression equals: anExpression.
-	self assert: error position equals: aPosition
+		         do: [ :error | error return: error expression -> error position ].
+	self assert: found equals: anExpression -> aPosition
 ]
 
 { #category : 'tests' }
@@ -26,12 +31,13 @@ JSONPathParserTest >> testCharacterPastUnicodeIsInvalid [
 	| last past |
 	last := String with: (Character value: 16r10FFFF).
 	past := String with: (Character value: 16r110000).
-	{ '$.'. '$.a' } do: [ :start |
-			JSONPath parse: start , last.
-			self assert: start , past isInvalidAt: start size + 1 ].
-	#( '"' '''' ) do: [ :quote |
-			JSONPath parse: '$[' , quote , last , quote , ']'.
-			self assert: '$[' , quote , past , quote , ']' isInvalidAt: 4 ]
+	{
+		('$.{1}' -> 3).
+		('$.a{1}' -> 4).
+		('$["{1}"]' -> 4).
+		('$[''{1}'']' -> 4) } do: [ :expected |
+			JSONPath parse: (expected key format: { last }).
+			self assert: (expected key format: { past }) isInvalidAt: expected value ]
 ]
 
 { #category : 'tests' }
@@ -141,8 +147,7 @@ JSONPathParserTest >> testInvalidPositions [
 		('$["\' -> 5).
 		('$["\u12x4"]' -> 8).
 		('$["a\uD800"]' -> 5).
-		('$["\uD800\u0041"]' -> 4) } do: [ :expected |
-		self assert: expected key isInvalidAt: expected value ]
+		('$["\uD800\u0041"]' -> 4) } do: [ :expected | self assert: expected key isInvalidAt: expected value ]
 ]
 
 { #category : 'tests - filters' }
@@ -152,7 +157,12 @@ JSONPathParserTest >> testNumbersOutOfRange [
 	| bigger smaller |
 	bigger := '$[?@ == 1e999999999]' asJSONPath.
 	smaller := '$[?@ == 1e-999999999]' asJSONPath.
-	self assert: (bigger valuesIn: { 1. Float fmax. Float infinity }) equals: { Float infinity }.
+	self
+		assert: (bigger valuesIn: {
+					 1.
+					 Float fmax.
+					 Float infinity })
+		equals: { Float infinity }.
 	self assert: (smaller valuesIn: #( 0 1 )) equals: #( 0 ).
 	self assert: ('$[?@ == 0e999999999]' asJSONPath valuesIn: #( 0 1 )) equals: #( 0 ).
 	self assert: ('$[?@ == -1.5E+2]' asJSONPath valuesIn: #( 150 -150 )) equals: #( -150 )
@@ -164,25 +174,21 @@ JSONPathParserTest >> testOnlyASCIIDigitsMakeAnInteger [
 
 	| digit |
 	digit := String with: (Character value: 16r661).
-	self assert: '$[' , digit , ']' isInvalidAt: 3.
-	self assert: '$[1' , digit , ']' isInvalidAt: 4.
-	self
-		assert: ((JSONPath parse: '$.' , digit) nodesIn: (Dictionary new
-					  at: digit put: 1;
-					  yourself)) size
-		equals: 1
+	self assert: ('$[{1}]' format: { digit }) isInvalidAt: 3.
+	self assert: ('$[1{1}]' format: { digit }) isInvalidAt: 4.
+	self assert: (('$.{1}' format: { digit }) asJSONPath valuesIn: (Dictionary with: digit -> 1)) equals: #( 1 )
 ]
 
 { #category : 'tests - filters' }
 JSONPathParserTest >> testOnlySingularQueriesHaveAValue [
 
 	#( '@' '@.a' '@["a"]' '@[-1]' '@.a [0] .b' '$' '$.a' ) do: [ :query |
-			JSONPath parse: '$[?' , query , ' == 1]'.
-			JSONPath parse: '$[?1 == ' , query , ']' ].
+			JSONPath parse: ('$[?{1} == 1]' format: { query }).
+			JSONPath parse: ('$[?1 == {1}]' format: { query }) ].
 	#( '@.*' '@..a' '@[0, 0]' '@[0:1]' '@[?@]' '@[ 0]' '@["a" ]' '$.*' '@.*.a' ) do: [ :query |
-			self assert: '$[?' , query , ' == 1]' isInvalidAt: 4.
-			self assert: '$[?1 == ' , query , ']' isInvalidAt: 9.
-			JSONPath parse: '$[?' , query , ']' ]
+			self assert: ('$[?{1} == 1]' format: { query }) isInvalidAt: 4.
+			self assert: ('$[?1 == {1}]' format: { query }) isInvalidAt: 9.
+			JSONPath parse: ('$[?{1}]' format: { query }) ]
 ]
 
 { #category : 'tests' }
@@ -190,6 +196,6 @@ JSONPathParserTest >> testUnpairedSurrogateCharacterIsInvalid [
 
 	| surrogate |
 	surrogate := String with: (Character value: 16rD800).
-	self assert: '$.' , surrogate isInvalidAt: 3.
-	self assert: '$["' , surrogate , '"]' isInvalidAt: 4
+	self assert: ('$.{1}' format: { surrogate }) isInvalidAt: 3.
+	self assert: ('$["{1}"]' format: { surrogate }) isInvalidAt: 4
 ]

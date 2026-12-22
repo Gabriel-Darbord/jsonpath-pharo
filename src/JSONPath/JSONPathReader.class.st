@@ -2,6 +2,11 @@
 I read an expression one character at a time, and signal what is wrong in it with its position.
 
 The grammars I am for are about ASCII digits, letters and blanks only, so I compare characters myself rather than ask them: Character>>#isDigit and the like answer for all of Unicode.
+
+My subclasses are the parsers:
+
+	(JSONPathParser on: '$.a') parse. ""a JSONPathQuery""
+	(JSONPathRegexpParser on: 'a|b') parse. ""a JSONPathRegexpChoice""
 "
 Class {
 	#name : 'JSONPathReader',
@@ -40,10 +45,16 @@ JSONPathReader >> expect: aCharacter [
 ]
 
 { #category : 'initialization' }
+JSONPathReader >> initialize [
+
+	super initialize.
+	position := 1
+]
+
+{ #category : 'initialization' }
 JSONPathReader >> initializeExpression: aString [
 
-	expression := aString.
-	position := 1
+	expression := aString
 ]
 
 { #category : 'signaling' }
@@ -120,7 +131,8 @@ JSONPathReader >> parse [
 JSONPathReader >> peek [
 	"Answer nil at the end."
 
-	^ self atEnd ifFalse: [ expression at: position ]
+	self atEnd ifTrue: [ ^ nil ].
+	^ expression at: position
 ]
 
 { #category : 'reading' }

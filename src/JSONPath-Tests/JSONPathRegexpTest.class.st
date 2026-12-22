@@ -1,8 +1,14 @@
+"
+I check the regular expressions. Most of my tests give strings that a pattern matches, or finds something in, and strings for which it does not:
+
+	self assert: 'a{2}' matches: #( 'aa' ) butNot: #( 'a' 'aaa' )
+"
 Class {
 	#name : 'JSONPathRegexpTest',
 	#superclass : 'TestCase',
-	#category : 'JSONPath-Tests',
-	#package : 'JSONPath-Tests'
+	#category : 'JSONPath-Tests-Regexps',
+	#package : 'JSONPath-Tests',
+	#tag : 'Regexps'
 }
 
 { #category : 'asserting' }
@@ -10,17 +16,20 @@ JSONPathRegexpTest >> assert: aPattern finds: strings butNot: otherStrings [
 
 	| regexp |
 	regexp := JSONPathRegexp parse: aPattern.
-	strings do: [ :string | self assert: (regexp isFoundIn: string) description: [ aPattern , ' in ' , string ] ].
-	otherStrings do: [ :string | self deny: (regexp isFoundIn: string) description: [ aPattern , ' not in ' , string ] ]
+	self assert: aPattern -> (strings , otherStrings select: [ :string | regexp isFoundIn: string ]) equals: aPattern -> strings
 ]
 
 { #category : 'asserting' }
 JSONPathRegexpTest >> assert: aPattern isInvalidAt: aPosition [
+	"What is found is nil when the pattern is accepted."
 
-	self
-		should: [ JSONPathRegexp parse: aPattern ]
-		raise: JSONPathInvalidExpression
-		withExceptionDo: [ :error | self assert: aPattern -> error position equals: aPattern -> aPosition ]
+	| found |
+	found := [
+		         JSONPathRegexp parse: aPattern.
+		         nil ]
+		         on: JSONPathInvalidExpression
+		         do: [ :error | error return: error expression -> error position ].
+	self assert: found equals: aPattern -> aPosition
 ]
 
 { #category : 'asserting' }
@@ -28,8 +37,17 @@ JSONPathRegexpTest >> assert: aPattern matches: strings butNot: otherStrings [
 
 	| regexp |
 	regexp := JSONPathRegexp parse: aPattern.
-	strings do: [ :string | self assert: (regexp matches: string) description: [ aPattern , ' for ' , string ] ].
-	otherStrings do: [ :string | self deny: (regexp matches: string) description: [ aPattern , ' not for ' , string ] ]
+	self assert: aPattern -> (strings , otherStrings select: [ :string | regexp matches: string ]) equals: aPattern -> strings
+]
+
+{ #category : 'asserting' }
+JSONPathRegexpTest >> assertMostlyDifferent: hashes of: aString [
+	"There are 1000 hashes. A few can be the same by accident."
+
+	self assert: hashes size > 990 description: [
+			'{1} different hashes of 1000 for {2}' format: {
+					hashes size.
+					aString } ]
 ]
 
 { #category : 'tests' }
@@ -64,11 +82,12 @@ JSONPathRegexpTest >> testCategories [
 { #category : 'tests' }
 JSONPathRegexpTest >> testCategoryNames [
 
-	#( 'L' 'Ll' 'Lm' 'Lo' 'Lt' 'Lu' 'M' 'Mc' 'Me' 'Mn' 'N' 'Nd' 'Nl' 'No' 'P' 'Pc' 'Pd' 'Pe' 'Pf' 'Pi' 'Po' 'Ps' 'Z' 'Zl' 'Zp' 'Zs' 'S'
-	   'Sc' 'Sk' 'Sm' 'So' 'C' 'Cc' 'Cf' 'Cn' 'Co' ) do: [ :name |
-		self deny: ((JSONPathRegexp parse: '\p{' , name , '}') matches: '') ].
-	#( 'Cs' 'X' 'Lx' 'l' '' 'Lu ' '^Lu' 'IsBasicLatin' 'Letter' ) do: [ :name |
-		self assert: '\p{' , name , '}' isInvalidAt: 4 ]
+	#( '\p{L}' '\p{Ll}' '\p{Lm}' '\p{Lo}' '\p{Lt}' '\p{Lu}' '\p{M}' '\p{Mc}' '\p{Me}' '\p{Mn}' '\p{N}' '\p{Nd}' '\p{Nl}' '\p{No}'
+	   '\p{P}' '\p{Pc}' '\p{Pd}' '\p{Pe}' '\p{Pf}' '\p{Pi}' '\p{Po}' '\p{Ps}' '\p{Z}' '\p{Zl}' '\p{Zp}' '\p{Zs}' '\p{S}' '\p{Sc}'
+	   '\p{Sk}' '\p{Sm}' '\p{So}' '\p{C}' '\p{Cc}' '\p{Cf}' '\p{Cn}' '\p{Co}' ) do: [ :pattern |
+		self assert: pattern matches: #(  ) butNot: #( '' ) ].
+	#( '\p{Cs}' '\p{X}' '\p{Lx}' '\p{l}' '\p{}' '\p{Lu }' '\p{^Lu}' '\p{IsBasicLatin}' '\p{Letter}' ) do: [ :pattern |
+		self assert: pattern isInvalidAt: 4 ]
 ]
 
 { #category : 'tests' }
@@ -82,27 +101,38 @@ JSONPathRegexpTest >> testClasses [
 	self assert: '[^-]' matches: #( 'a' ) butNot: #( '-' ).
 	self assert: '[a^]' matches: #( 'a' '^' ) butNot: #( 'b' ).
 	self assert: '[.*+?(){}|$]' matches: #( '.' '*' '+' '?' '(' ')' '{' '}' '|' '$' ) butNot: #( 'a' ).
-	self assert: '[\[\]\\\-\^\n]' matches: { '['. ']'. '\'. '-'. '^'. String lf } butNot: #( 'n' )
+	self
+		assert: '[\[\]\\\-\^\n]'
+		matches: {
+				'['.
+				']'.
+				'\'.
+				'-'.
+				'^'.
+				String lf }
+		butNot: #( 'n' )
 ]
 
 { #category : 'tests' }
 JSONPathRegexpTest >> testDotIsAnyCharacterButTheEndsOfALine [
 
-	self assert: 'a.b' matches: #( 'a.b' 'a𝄞b' 'a b' ) butNot: { 'ab'. ('a' , String lf , 'b'). ('a' , String cr , 'b') }.
-	self assert: '.' matches: {
-			(String with: (Character value: 16r2028)).
-			(String with: (Character value: 0)) } butNot: #(  )
+	self assert: 'a.b' matches: #( 'a.b' 'a𝄞b' 'a b' ) butNot: {
+			'ab'.
+			('a{1}b' format: { String lf }).
+			('a{1}b' format: { String cr }) }.
+	self
+		assert: '.'
+		matches: {
+				(String with: (Character value: 16r2028)).
+				(String with: (Character value: 0)) }
+		butNot: #(  )
 ]
 
 { #category : 'tests' }
 JSONPathRegexpTest >> testEscapes [
 
 	self assert: '\(\)\*\+\-\.\?\[\\\]\^\{\|\}' matches: #( '()*+-.?[\]^{|}' ) butNot: #(  ).
-	self assert: '\n\r\t' matches: {
-			(String
-				 with: Character lf
-				 with: Character cr
-				 with: Character tab) } butNot: #( 'nrt' )
+	self assert: '\n\r\t' matches: { (String with: Character lf with: Character cr with: Character tab) } butNot: #( 'nrt' )
 ]
 
 { #category : 'tests' }
@@ -120,6 +150,7 @@ JSONPathRegexpTest >> testGroupsAndChoices [
 JSONPathRegexpTest >> testHashesOfRepetitionsDiffer [
 	"There is one repetition, one agenda and one state for each count left. With the same hash, looking them up takes a time quadratic in the count."
 
+	| repetitions |
 	#( 'a{1000}' '(a|b){1000}' '(ab?){1000}' ) do: [ :pattern |
 			| state hashes |
 			state := (JSONPathRegexp parse: pattern) matchStart.
@@ -128,9 +159,9 @@ JSONPathRegexpTest >> testHashesOfRepetitionsDiffer [
 					hashes add: state hash.
 					state := state after: $a ].
 			self assert: state isFinal.
-			self assert: hashes size > 990 description: pattern ].
-	self assert: ((1 to: 1000) collect: [ :count |
-			 (JSONPathRegexpRepetition of: JSONPathRegexpCharacters all from: count to: count) hash ]) asSet size > 990
+			self assertMostlyDifferent: hashes of: pattern ].
+	repetitions := (1 to: 1000) collect: [ :count | JSONPathRegexpRepetition of: JSONPathRegexpCharacters all from: count to: count ].
+	self assertMostlyDifferent: (repetitions collect: [ :each | each hash ] as: Set) of: 'repetitions'
 ]
 
 { #category : 'tests' }
@@ -181,12 +212,12 @@ JSONPathRegexpTest >> testInvalidPositions [
 
 { #category : 'tests' }
 JSONPathRegexpTest >> testManyStates [
-
 	"More than a regexp keeps. It forgets them on the way, and the answer stays right."
 
-	| regexp string |
+	| regexp random string |
 	regexp := JSONPathRegexp parse: '(a|b)*a(a|b){300}'.
-	string := String new: 3000 streamContents: [ :stream | 3000 timesRepeat: [ stream nextPut: 'ab' atRandom ] ].
+	random := Random seed: 9535.
+	string := String new: 3000 streamContents: [ :stream | 3000 timesRepeat: [ stream nextPut: ('ab' atRandom: random) ] ].
 	string at: 2700 put: $a.
 	self assert: (regexp matches: string).
 	string at: 2700 put: $b.
@@ -197,19 +228,21 @@ JSONPathRegexpTest >> testManyStates [
 JSONPathRegexpTest >> testNoAnchorsNorShorthands [
 
 	self assert: '^a$' matches: #( '^a$' ) butNot: #( 'a' ).
-	self assert: 'a' matches: #( 'a' ) butNot: { 'ba'. ('a' , String lf) }
+	self assert: 'a' matches: #( 'a' ) butNot: {
+			'ba'.
+			('a' , String lf) }
 ]
 
 { #category : 'tests' }
 JSONPathRegexpTest >> testNoExponentialTime [
-
 	"Engines that try one way after the other take a time that doubles with each character."
 
-	| string |
+	| string longer |
 	string := String new: 5000 withAll: $a.
+	longer := string copyWith: $b.
 	#( '(a*)*b' '(a|a)*b' '(a|aa)+b' '(.*)(.*)(.*)(.*)b' ) do: [ :pattern |
-			self assert: pattern matches: { (string , 'b') } butNot: { string }.
-			self assert: pattern finds: { (string , 'b') } butNot: { string } ]
+			self assert: pattern matches: { longer } butNot: { string }.
+			self assert: pattern finds: { longer } butNot: { string } ]
 ]
 
 { #category : 'tests' }

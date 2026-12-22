@@ -21,8 +21,9 @@ Class {
 		'parent',
 		'key'
 	],
-	#category : 'JSONPath',
-	#package : 'JSONPath'
+	#category : 'JSONPath-Core',
+	#package : 'JSONPath',
+	#tag : 'Core'
 }
 
 { #category : 'testing' }
@@ -65,8 +66,7 @@ JSONPathNode >> childValue: aValue key: aNameOrIndex [
 { #category : 'enumerating' }
 JSONPathNode >> childrenDo: aBlock [
 
-	self isObject ifTrue: [
-		^ value keysAndValuesDo: [ :name :member | aBlock value: (self childValue: member key: name) ] ].
+	self isObject ifTrue: [ ^ value keysAndValuesDo: [ :name :member | aBlock value: (self childValue: member key: name) ] ].
 	0 to: self elementCount - 1 do: [ :index | aBlock value: (self elementAt: index) ]
 ]
 
@@ -162,7 +162,7 @@ JSONPathNode >> structuredMembers [
 	^ members
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 JSONPathNode >> value [
 
 	^ value
@@ -179,11 +179,9 @@ JSONPathNode >> withStructuredDescendantsDo: aBlock [
 	aBlock value: self.
 	pending := OrderedCollection with: (JSONPathStructuredChildren of: self).
 	[ pending isEmpty ] whileFalse: [
-			pending last next
-				ifNil: [ pending removeLast ]
-				ifNotNil: [ :child |
-						aBlock value: child.
-						pending addLast: (JSONPathStructuredChildren of: child) ] ]
+			pending last next ifNil: [ pending removeLast ] ifNotNil: [ :child |
+					aBlock value: child.
+					pending addLast: (JSONPathStructuredChildren of: child) ] ]
 ]
 
 { #category : 'writing' }

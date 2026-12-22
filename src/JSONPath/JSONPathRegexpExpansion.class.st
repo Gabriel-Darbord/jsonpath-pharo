@@ -1,5 +1,7 @@
 "
 I am how an agenda can go on: the agendas it leads to without taking a character, each of which starts with the characters it can take next. I am final when the agenda can also stop there, with nothing left to match.
+
+The start of `a*b` leads to two agendas: one takes an `a`, the other takes a `b`.
 "
 Class {
 	#name : 'JSONPathRegexpExpansion',
@@ -63,12 +65,19 @@ JSONPathRegexpExpansion >> ignore: aNode before: anAgenda [
 ]
 
 { #category : 'initialization' }
-JSONPathRegexpExpansion >> initializeAgenda: anAgenda regexp: aRegexp [
+JSONPathRegexpExpansion >> initialize [
 
-	regexp := aRegexp.
+	super initialize.
 	agendas := OrderedCollection new.
 	visited := Set new.
-	isFinal := false.
+	isFinal := false
+]
+
+{ #category : 'initialization' }
+JSONPathRegexpExpansion >> initializeAgenda: anAgenda regexp: aRegexp [
+	"The agendas visited are of no use afterwards."
+
+	regexp := aRegexp.
 	self add: anAgenda.
 	visited := nil
 ]

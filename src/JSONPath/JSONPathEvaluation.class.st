@@ -4,6 +4,8 @@ I am one evaluation of an expression on one value. I hold what its filters share
 - the root, where the absolute queries of a filter start;
 - the results of the parts of a filter that are the same for each value it tests, see JSONPathFixedExpression;
 - the regular expressions, by pattern. A pattern can come from the JSON.
+
+	(JSONPathEvaluation on: (JSONPathNode root: 1)) regexpFor: '\d'. ""nil, as this is not an I-Regexp""
 "
 Class {
 	#name : 'JSONPathEvaluation',
@@ -13,8 +15,9 @@ Class {
 		'results',
 		'regexps'
 	],
-	#category : 'JSONPath',
-	#package : 'JSONPath'
+	#category : 'JSONPath-Core',
+	#package : 'JSONPath',
+	#tag : 'Core'
 }
 
 { #category : 'accessing' }
@@ -31,22 +34,28 @@ JSONPathEvaluation class >> on: aRootNode [
 ]
 
 { #category : 'initialization' }
-JSONPathEvaluation >> initializeRoot: aNode [
+JSONPathEvaluation >> initialize [
 
-	root := aNode.
+	super initialize.
 	results := IdentityDictionary new.
 	regexps := Dictionary new
+]
+
+{ #category : 'initialization' }
+JSONPathEvaluation >> initializeRoot: aNode [
+
+	root := aNode
 ]
 
 { #category : 'accessing' }
 JSONPathEvaluation >> regexpFor: aString [
 	"Answer nil when the string is not an I-Regexp."
 
-	^ regexps at: aString ifAbsent: [
+	^ regexps at: aString ifAbsentPut: [
 			  regexps size >= self class maximumRegexps ifTrue: [ regexps removeAll ].
-			  regexps at: aString put: ([ JSONPathRegexp parse: aString ]
-					   on: JSONPathInvalidExpression
-					   do: [ :error | error return: nil ]) ]
+			  [ JSONPathRegexp parse: aString ]
+				  on: JSONPathInvalidExpression
+				  do: [ :error | error return: nil ] ]
 ]
 
 { #category : 'accessing' }

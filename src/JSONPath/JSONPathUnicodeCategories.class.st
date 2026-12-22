@@ -4,6 +4,8 @@ I know the characters of each general category of Unicode, for `\p{Lu}` in a reg
 I have my own table because the one of Pharo depends on its version, and leaves out many characters in Pharo 13 and 14.
 
 The table comes from the Unicode Character Database, version 17.0.0. The folder `unicode` of the repository holds the file and its licence. JSONPathUnicodeData, in the tests, writes the method #ranges from it.
+
+	(JSONPathUnicodeCategories charactersOf: 'Lu' ifAbsent: [ nil ]) includes: $A codePoint. ""true""
 "
 Class {
 	#name : 'JSONPathUnicodeCategories',

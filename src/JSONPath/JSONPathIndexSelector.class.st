@@ -1,5 +1,7 @@
 "
 I select one element of an array: `[0]` is the first, `[-1]` the last.
+
+	'$[-1]' asJSONPath valuesIn: #( 7 8 9 ). ""#(9)""
 "
 Class {
 	#name : 'JSONPathIndexSelector',

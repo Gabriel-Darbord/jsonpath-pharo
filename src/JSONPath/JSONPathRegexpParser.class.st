@@ -2,6 +2,8 @@
 I parse a regular expression into JSONPathRegexpNodes, following the grammar of RFC 9485.
 
 I accept nothing else. Other engines give a meaning to `\d`, `(?:a)` or `[a&&b]`. An expression that uses them would match by accident, or not match for a reason nobody sees, if I let them through.
+
+	(JSONPathRegexpParser on: 'a|b') parse. ""a JSONPathRegexpChoice""
 "
 Class {
 	#name : 'JSONPathRegexpParser',
@@ -10,6 +12,13 @@ Class {
 	#package : 'JSONPath',
 	#tag : 'Regexps'
 }
+
+{ #category : 'testing' }
+JSONPathRegexpParser >> isAtRange [
+	"Whether the next character is a - that makes a range. The last one of a class stands for itself."
+
+	^ self peek = $- and: [ (expression at: position + 1 ifAbsent: [ nil ]) ~= $] ]
+]
 
 { #category : 'private' }
 JSONPathRegexpParser >> only: aCodePoint [
@@ -36,8 +45,7 @@ JSONPathRegexpParser >> parseAtom [
 			^ choice ].
 	(self peekFor: $[) ifTrue: [ ^ self parseClass ].
 	(self peekFor: $.) ifTrue: [ ^ (JSONPathRegexpCharacters ranges: #( 10 10 13 13 )) complement ].
-	(self peekFor: $\) ifTrue: [
-			^ self parseCategory ifNil: [ self only: self parseEscape ] ].
+	(self peekFor: $\) ifTrue: [ ^ self parseCategory ifNil: [ self only: self parseEscape ] ].
 	('*+?{}]' includes: self peek) ifTrue: [ ^ self invalid: 'Expected a character, a class or a group' ].
 	^ self only: self parseCharacter
 ]
@@ -92,8 +100,8 @@ JSONPathRegexpParser >> parseChoice [
 	| branches |
 	branches := OrderedCollection new.
 	[
-	branches add: self parseSequence.
-	self peekFor: $| ] whileTrue.
+		branches add: self parseSequence.
+		self peekFor: $| ] whileTrue.
 	^ branches size = 1
 		  ifTrue: [ branches first ]
 		  ifFalse: [ JSONPathRegexpChoice of: branches asArray ]
@@ -127,13 +135,13 @@ JSONPathRegexpParser >> parseClassCharacter [
 JSONPathRegexpParser >> parseClassPart [
 
 	| start low high |
-	(self peek = $- and: [ (expression at: position + 1 ifAbsent: [ nil ]) = $] ]) ifTrue: [ ^ self only: self next codePoint ].
+	(self peek = $- and: [ self isAtRange not ]) ifTrue: [ ^ self only: self next codePoint ].
 	start := position.
 	(self peekFor: $\) ifTrue: [
 			self parseCategory ifNotNil: [ :characters | ^ characters ].
 			position := start ].
 	low := self parseClassCharacter.
-	(self peek = $- and: [ (expression at: position + 1 ifAbsent: [ nil ]) ~= $] ]) ifFalse: [ ^ self only: low ].
+	self isAtRange ifFalse: [ ^ self only: low ].
 	self next.
 	high := self parseClassCharacter.
 	high < low ifTrue: [ ^ self invalid: 'The range ends before it starts' at: start ].

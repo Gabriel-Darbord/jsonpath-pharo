@@ -2,6 +2,8 @@
 I match one character of a set: `a`, `.`, `[a-z]` or `\p{Lu}`.
 
 I hold the ranges of code points of the set in increasing order, as an Array of bounds: `#( 48 57 65 65 )` is `[0-9A]`.
+
+	(JSONPathRegexpCharacters ranges: #( 48 57 65 65 )) includes: $7 codePoint. ""true""
 "
 Class {
 	#name : 'JSONPathRegexpCharacters',

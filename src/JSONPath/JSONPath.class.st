@@ -30,8 +30,9 @@ Class {
 		'expression',
 		'query'
 	],
-	#category : 'JSONPath',
-	#package : 'JSONPath'
+	#category : 'JSONPath-Core',
+	#package : 'JSONPath',
+	#tag : 'Core'
 }
 
 { #category : 'instance creation' }

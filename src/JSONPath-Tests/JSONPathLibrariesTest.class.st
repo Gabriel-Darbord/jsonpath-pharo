@@ -1,8 +1,12 @@
+"
+I check that an expression has the same matches whatever reads the JSON: STONJSON, or NeoJSON with each choice of classes for objects, arrays and names.
+"
 Class {
 	#name : 'JSONPathLibrariesTest',
 	#superclass : 'TestCase',
-	#category : 'JSONPath-Tests',
-	#package : 'JSONPath-Tests'
+	#category : 'JSONPath-Tests-Core',
+	#package : 'JSONPath-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'running' }
@@ -17,29 +21,29 @@ JSONPathLibrariesTest >> json [
 
 { #category : 'running' }
 JSONPathLibrariesTest >> readers [
-
 	"Each reads a JSON string in a way a program can choose."
 
 	^ {
 		  [ :string | STONJSON fromString: string ].
 		  [ :string | NeoJSONReader fromString: string ].
 		  [ :string |
-		  (NeoJSONReader on: string readStream)
-			  mapClass: OrderedDictionary;
-			  next ].
-		  [ :string | (NeoJSONReader on: string readStream)
-			  propertyNamesAsSymbols: true;
-			  next ].
-		  [ :string | (NeoJSONReader on: string readStream)
-			  listClass: OrderedCollection;
-			  mapClass: OrderedDictionary;
-			  next ].
+			  (NeoJSONReader on: string readStream)
+				  mapClass: OrderedDictionary;
+				  next ].
+		  [ :string |
+			  (NeoJSONReader on: string readStream)
+				  propertyNamesAsSymbols: true;
+				  next ].
+		  [ :string |
+			  (NeoJSONReader on: string readStream)
+				  listClass: OrderedCollection;
+				  mapClass: OrderedDictionary;
+				  next ].
 		  [ :string | NeoJSONObject fromString: string ] }
 ]
 
 { #category : 'tests' }
 JSONPathLibrariesTest >> testNumbers [
-
 	"The readers do not give the same class for each number."
 
 	| string |
@@ -53,8 +57,8 @@ JSONPathLibrariesTest >> testSameMatches [
 
 	{
 		('$.store.book[0].title' -> #( '$[''store''][''book''][0][''title'']' )).
-		('$..title' -> #( '$[''store''][''book''][0][''title'']' '$[''store''][''book''][1][''title'']'
-		    '$[''store''][''book''][2][''title'']' )).
+		('$..title'
+		 -> #( '$[''store''][''book''][0][''title'']' '$[''store''][''book''][1][''title'']' '$[''store''][''book''][2][''title'']' )).
 		('$..book[?@.price <= 10].price' -> #( '$[''store''][''book''][0][''price'']' '$[''store''][''book''][2][''price'']' )).
 		('$..book[?@.isbn == null]' -> #( '$[''store''][''book''][1]' )).
 		('$..book[?@.sold == true]' -> #( '$[''store''][''book''][2]' )).
@@ -66,6 +70,5 @@ JSONPathLibrariesTest >> testSameMatches [
 		('$.missing' -> #(  )) } do: [ :expected |
 			| path |
 			path := expected key asJSONPath.
-			self readers do: [ :reader |
-				self assert: (path pathsIn: (reader value: self json)) equals: expected value ] ]
+			self readers do: [ :reader | self assert: (path pathsIn: (reader value: self json)) equals: expected value ] ]
 ]

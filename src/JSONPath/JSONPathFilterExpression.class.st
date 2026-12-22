@@ -10,6 +10,10 @@ I can have up to three uses, the types of RFC 9535, section 2.4.1:
 The parser asks me #canBe: before it uses me as one of them. An expression that would misuse me is invalid, so I am never evaluated for a type I do not have.
 
 The parser also asks me for #onceIfFixed, so that a part without `@` is not evaluated again for each node.
+
+In this filter, the query `@`, the call of `length`, the number and the comparison are one each:
+
+	'$[?length(@) > 1]' asJSONPath valuesIn: #( 'a' 'ab' ). ""#('ab')""
 "
 Class {
 	#name : 'JSONPathFilterExpression',

@@ -1,5 +1,7 @@
 "
 I select the member of an object that has my name: `.name`, `['name']` or `[""name""]`.
+
+	'$.a' asJSONPath valuesIn: (Dictionary with: 'a' -> 1). ""#(1)""
 "
 Class {
 	#name : 'JSONPathNameSelector',

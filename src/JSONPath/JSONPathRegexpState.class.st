@@ -4,6 +4,9 @@ I am where the matching of a regular expression stands after some characters. I 
 I am final when one of the ways has nothing left to match, and dead when there is no way at all.
 
 I remember the state that follows each character I met.
+
+	((JSONPathRegexp parse: 'ab') matchStart after: $a) isFinal. ""false""
+	((JSONPathRegexp parse: 'ab') matchStart after: $b) isDead. ""true""
 "
 Class {
 	#name : 'JSONPathRegexpState',
@@ -20,9 +23,10 @@ Class {
 }
 
 { #category : 'instance creation' }
-JSONPathRegexpState class >> on: aRegexp [
+JSONPathRegexpState class >> on: aRegexp startingWith: someAgendas [
+	"An agenda is nil when nothing is left to match."
 
-	^ self new initializeRegexp: aRegexp
+	^ self new initializeRegexp: aRegexp agendas: someAgendas
 ]
 
 { #category : 'comparing' }
@@ -31,26 +35,27 @@ JSONPathRegexpState >> = anObject [
 	^ self species = anObject species and: [ isFinal = anObject isFinal and: [ agendas = anObject agendas ] ]
 ]
 
-{ #category : 'adding' }
-JSONPathRegexpState >> add: anAgenda [
-
-	| expansion |
-	anAgenda ifNil: [ ^ isFinal := true ].
-	expansion := anAgenda expansionIn: regexp.
-	agendas addAll: expansion agendas.
-	isFinal := isFinal or: [ expansion isFinal ]
-]
-
 { #category : 'accessing' }
 JSONPathRegexpState >> after: aCharacter [
 
-	^ successors at: aCharacter ifAbsent: [ successors at: aCharacter put: (self stateAfter: aCharacter codePoint) ]
+	^ successors at: aCharacter ifAbsentPut: [ self stateAfter: aCharacter codePoint ]
 ]
 
 { #category : 'accessing' }
 JSONPathRegexpState >> agendas [
 
 	^ agendas
+]
+
+{ #category : 'private' }
+JSONPathRegexpState >> expand: anAgenda [
+	"Hold what the agenda leads to."
+
+	| expansion |
+	anAgenda ifNil: [ ^ isFinal := true ].
+	expansion := anAgenda expansionIn: regexp.
+	agendas addAll: expansion agendas.
+	isFinal := isFinal or: [ expansion isFinal ]
 ]
 
 { #category : 'comparing' }
@@ -61,12 +66,19 @@ JSONPathRegexpState >> hash [
 ]
 
 { #category : 'initialization' }
-JSONPathRegexpState >> initializeRegexp: aRegexp [
+JSONPathRegexpState >> initialize [
 
-	regexp := aRegexp.
+	super initialize.
 	agendas := IdentitySet new.
 	successors := Dictionary new.
 	isFinal := false
+]
+
+{ #category : 'initialization' }
+JSONPathRegexpState >> initializeRegexp: aRegexp agendas: someAgendas [
+
+	regexp := aRegexp.
+	someAgendas do: [ :agenda | self expand: agenda ]
 ]
 
 { #category : 'testing' }
@@ -92,6 +104,6 @@ JSONPathRegexpState >> stateAfter: aCodePoint [
 
 	| rests |
 	rests := OrderedCollection new.
-	agendas do: [ :agenda | (agenda first includes: aCodePoint) ifTrue: [ rests add: agenda rest ] ].
+	agendas select: [ :agenda | agenda first includes: aCodePoint ] thenDo: [ :agenda | rests add: agenda rest ].
 	^ regexp stateWith: rests
 ]

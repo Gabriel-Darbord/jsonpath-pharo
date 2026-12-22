@@ -1,33 +1,20 @@
 "
 I match one of my nodes: `a|b`.
+
+	(JSONPathRegexp parse: 'a|b') matches: 'b'. ""true""
 "
 Class {
 	#name : 'JSONPathRegexpChoice',
-	#superclass : 'JSONPathRegexpNode',
-	#instVars : [
-		'nodes'
-	],
+	#superclass : 'JSONPathRegexpCompound',
 	#category : 'JSONPath-Regexps',
 	#package : 'JSONPath',
 	#tag : 'Regexps'
 }
 
-{ #category : 'instance creation' }
-JSONPathRegexpChoice class >> of: aCollection [
-
-	^ self new initializeNodes: aCollection
-]
-
 { #category : 'matching' }
 JSONPathRegexpChoice >> enter: anExpansion before: anAgenda [
 
 	nodes do: [ :node | anExpansion add: node before: anAgenda ]
-]
-
-{ #category : 'initialization' }
-JSONPathRegexpChoice >> initializeNodes: aCollection [
-
-	nodes := aCollection
 ]
 
 { #category : 'testing' }

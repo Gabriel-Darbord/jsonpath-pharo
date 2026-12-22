@@ -4,8 +4,9 @@ I check that a value nested more deeply than anything a program should meet is n
 Class {
 	#name : 'JSONPathDepthTest',
 	#superclass : 'TestCase',
-	#category : 'JSONPath-Tests',
-	#package : 'JSONPath-Tests'
+	#category : 'JSONPath-Tests-Core',
+	#package : 'JSONPath-Tests',
+	#tag : 'Core'
 }
 
 { #category : 'running' }
@@ -35,14 +36,18 @@ JSONPathDepthTest >> nestedObject [
 { #category : 'tests' }
 JSONPathDepthTest >> testComparison [
 
-	self assert: ('$[?@ == $[0]]' asJSONPath nodesIn: {
-				 self nestedArray.
-				 self nestedArray.
-				 { self nestedArray } }) size equals: 2.
-	self assert: ('$[?@ == $[0]]' asJSONPath nodesIn: {
-				 self nestedObject.
-				 self nestedObject.
-				 (Dictionary with: 'a' -> self nestedObject) }) size equals: 2
+	self
+		assert: ('$[?@ == $[0]]' asJSONPath nodesIn: {
+					 self nestedArray.
+					 self nestedArray.
+					 { self nestedArray } }) size
+		equals: 2.
+	self
+		assert: ('$[?@ == $[0]]' asJSONPath nodesIn: {
+					 self nestedObject.
+					 self nestedObject.
+					 (Dictionary with: 'a' -> self nestedObject) }) size
+		equals: 2
 ]
 
 { #category : 'tests' }
@@ -58,10 +63,14 @@ JSONPathDepthTest >> testDescendants [
 { #category : 'tests' }
 JSONPathDepthTest >> testExpression [
 
-	| path depth |
+	| depth path |
 	depth := 10000.
-	path := ('$[?' , (String new: depth withAll: $() , '@' , (String new: depth withAll: $)) , ']') asJSONPath.
+	path := ('$[?{1}@{2}]' format: {
+			         (String new: depth withAll: $().
+			         (String new: depth withAll: $)) }) asJSONPath.
 	self assert: (path valuesIn: #( 1 )) equals: #( 1 ).
-	path := ('$' , (String new: depth * 2 streamContents: [ :stream | depth timesRepeat: [ stream nextPutAll: '.a' ] ])) asJSONPath.
+	path := (String streamContents: [ :stream |
+			         stream nextPut: $$.
+			         depth timesRepeat: [ stream nextPutAll: '.a' ] ]) asJSONPath.
 	self assert: (path hasMatchIn: self nestedObject)
 ]

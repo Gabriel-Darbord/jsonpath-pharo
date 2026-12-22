@@ -25,9 +25,9 @@ JSONPathInvalidExpression class >> signal: aReason in: anExpression at: aPositio
 	^ self new
 		  initializeExpression: anExpression position: aPosition;
 		  signal: ('{1}, at position {2} of {3}' format: {
-					   aReason.
-					   aPosition.
-					   anExpression printString })
+						   aReason.
+						   aPosition.
+						   anExpression printString })
 ]
 
 { #category : 'accessing' }

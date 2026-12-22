@@ -1,5 +1,8 @@
 "
 I select children of a node. A node I do not apply to, such as a string for an index, has nothing to select: that is not an error.
+
+	'$[0]' asJSONPath valuesIn: #( 7 8 ). ""#(7)""
+	'$[0]' asJSONPath valuesIn: 'abc'. ""#()""
 "
 Class {
 	#name : 'JSONPathSelector',

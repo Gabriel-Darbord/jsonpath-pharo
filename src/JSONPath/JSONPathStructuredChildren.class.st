@@ -2,6 +2,8 @@
 I give the children of an object or an array that have children themselves, one at a time.
 
 I look at an element of an array only when it is asked for, as the first match can be long before the end of a large array.
+
+	(JSONPathStructuredChildren of: (JSONPathNode root: #( 1 #( 2 ) ))) next. ""a JSONPathNode($[1] -> #(2))""
 "
 Class {
 	#name : 'JSONPathStructuredChildren',
@@ -12,8 +14,9 @@ Class {
 		'position',
 		'count'
 	],
-	#category : 'JSONPath',
-	#package : 'JSONPath'
+	#category : 'JSONPath-Core',
+	#package : 'JSONPath',
+	#tag : 'Core'
 }
 
 { #category : 'instance creation' }
@@ -23,15 +26,18 @@ JSONPathStructuredChildren class >> of: aNode [
 ]
 
 { #category : 'initialization' }
+JSONPathStructuredChildren >> initialize [
+
+	super initialize.
+	position := 0
+]
+
+{ #category : 'initialization' }
 JSONPathStructuredChildren >> initializeNode: aNode [
 
 	node := aNode.
-	position := 0.
-	node isObject
-		ifTrue: [
-				members := node structuredMembers.
-				count := members size ]
-		ifFalse: [ count := node elementCount ]
+	node isObject ifTrue: [ members := node structuredMembers ].
+	count := members ifNil: [ node elementCount ] ifNotNil: [ members size ]
 ]
 
 { #category : 'accessing' }

@@ -1,5 +1,7 @@
 "
 I apply my selectors to the node I am given and to all its descendants: `..name` or `..[...]`.
+
+	'$..[0]' asJSONPath valuesIn: #( #( 1 2 ) 3 ). ""#(#(1 2) 1)""
 "
 Class {
 	#name : 'JSONPathDescendantSegment',

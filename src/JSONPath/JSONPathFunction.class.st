@@ -2,6 +2,8 @@
 I am a function of RFC 9535 applied to its arguments in a filter: `length(@.title)`.
 
 Each of my subclasses is one function. Its class side says its name, the types of its parameters and the type of its result, see JSONPathFilterExpression. The parser checks them, so that a function only gets arguments of the types it declares.
+
+	'$[?length(@) == 2]' asJSONPath valuesIn: #( 'a' 'ab' ). ""#('ab')""
 "
 Class {
 	#name : 'JSONPathFunction',

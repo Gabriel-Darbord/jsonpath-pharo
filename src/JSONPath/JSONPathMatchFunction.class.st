@@ -1,5 +1,7 @@
 "
 I am `match`: whether the whole string matches the regular expression.
+
+	'$[?match(@, ""a.*"")]' asJSONPath valuesIn: #( 'abc' 'bac' ). ""#('abc')""
 "
 Class {
 	#name : 'JSONPathMatchFunction',

@@ -87,14 +87,15 @@ JSONPathBenchmark >> measure: aLabel with: aBlock [
 	"The block answers how many matches there are."
 
 	| matches best |
+	matches := 0.
 	best := (1 to: runs) inject: SmallInteger maxVal into: [ :time :run |
-		        Smalltalk garbageCollect.
-		        time min: ([ matches := aBlock value ] timeToRun asMilliSeconds) ].
+			        Smalltalk garbageCollect.
+			        time min: [ matches := aBlock value ] timeToRun asMilliSeconds ].
 	table
 		nextPutAll: ('| {1} | {2} | {3} |' format: {
-					 aLabel.
-					 matches.
-					 best });
+						 aLabel.
+						 matches.
+						 best });
 		lf
 ]
 
@@ -120,8 +121,7 @@ JSONPathBenchmark >> runDeep [
 	array := nil.
 	object := self deepObject.
 	self measure: 'Objects, `$..a`' with: [ ('$..a' asJSONPath valuesIn: object) size ].
-	self measure: 'Objects, `$..[?@ == "end"]`, the path of the match' with: [
-		('$..[?@ == "end"]' asJSONPath pathsIn: object) size ].
+	self measure: 'Objects, `$..[?@ == "end"]`, the path of the match' with: [ ('$..[?@ == "end"]' asJSONPath pathsIn: object) size ].
 	array := {
 		         object.
 		         self deepObject }.
@@ -135,9 +135,9 @@ JSONPathBenchmark >> runLarge [
 	document := self largeDocument.
 	#( '$.items[-1].name' '$.items[*].price' '$..price' '$..*' '$.items[?@.price < 10].name' '$.items[?@.price < $.limit].name'
 	   '$.items[?@.size.w == 3 && @.size.h == 2]' '$.items[?@.tags == $.items[2].tags]' '$.items[?count(@.tags[*]) == 3]'
-	   '$.items[?count($.items[*]) == @.id]'
-	   '$.items[?match(@.name, "item 1[0-9]*5")]' '$.items[?search(@.name, "99")]' '$..[?@.w == 3]' ) do: [ :expression |
-		self measure: '`' , expression , '`' with: [ (expression asJSONPath valuesIn: document) size ] ].
+	   '$.items[?count($.items[*]) == @.id]' '$.items[?match(@.name, "item 1[0-9]*5")]' '$.items[?search(@.name, "99")]'
+	   '$..[?@.w == 3]' ) do: [ :expression |
+		self measure: ('`{1}`' format: { expression }) with: [ (expression asJSONPath valuesIn: document) size ] ].
 	self measure: '`$.items[?$..price]`, first match only' with: [
 			'$.items[?$..price]' asJSONPath firstValueIn: document ifNone: [ nil ].
 			1 ].
@@ -184,8 +184,8 @@ JSONPathBenchmark >> writeTitle: aString unit: anotherString [
 	table
 		lf;
 		nextPutAll: ('| {1} | {2} | Milliseconds |' format: {
-					 aString.
-					 anotherString });
+						 aString.
+						 anotherString });
 		lf;
 		nextPutAll: '|---|---:|---:|';
 		lf
