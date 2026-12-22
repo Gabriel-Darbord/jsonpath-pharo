@@ -1,68 +1,53 @@
-# JSONPath
+# JSONPath for Pharo
 
-Queries on parsed JSON for Pharo, with the JSONPath expressions of [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html).
+[![Pharo](https://img.shields.io/badge/Pharo-13--15-%23aac9ff.svg)](https://github.com/pharo-project/Pharo)
+[![CI](https://github.com/Gabriel-Darbord/jsonpath-pharo/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Gabriel-Darbord/jsonpath-pharo/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+
+JSONPath selects values in JSON with a short expression. This library evaluates such expressions on JSON that a Pharo program has already parsed. For each match, it gives the value and the path of the value.
+
+It implements all of [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html), the standard for JSONPath, and passes every case of the [compliance test suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite). It depends on no other project.
 
 ```smalltalk
 json := STONJSON fromString: '{"books": [
 	{"title": "Emma", "price": 8},
-	{"title": null},
-	{"price": 12}]}'.
+	{"title": "Ivanhoe", "price": 12},
+	{"title": "Dracula", "price": 9}]}'.
 
-nodes := (JSONPath parse: '$.books[*].title') nodesIn: json.
+cheap := '$.books[?@.price < 10].title' asJSONPath.
 
-nodes collect: [ :node | node value ]. "#('Emma' nil)"
-nodes collect: [ :node | node path ].  "#('$[''books''][0][''title'']' '$[''books''][1][''title'']')"
+cheap valuesIn: json. "#('Emma' 'Dracula')"
+cheap pathsIn: json.  "#('$[''books''][0][''title'']' '$[''books''][2][''title'']')"
 ```
-
-Each match is a node, with its value and its normalized path. The second book has a null title, which matches. The third has none, which does not. An expression that matches nothing answers an empty array.
-
-It works on what Pharo's JSON parsers give: dictionaries, arrays, strings, numbers, booleans and nil. RFC 9535 leaves the order of the members of an object open; here it is the one of the dictionary.
 
 ## Load it
 
-In Pharo 13 or later, from a clone of this repository:
+In Pharo 13 or later:
 
 ```smalltalk
 Metacello new
 	baseline: 'JSONPath';
-	repository: 'tonel:///path/to/JSONPath/src';
+	repository: 'github://Gabriel-Darbord/jsonpath-pharo:main/src';
 	load
 ```
 
-This loads the tests too. `load: 'Core'` leaves them out. There are no dependencies.
+This loads the library only. Use `load: 'Tests'` to load its tests too, together with [NeoJSON](https://github.com/svenvc/NeoJSON), which only the tests need.
 
-## What it understands
+## What it does not cover
 
-| | |
-|---|---|
-| Names | `$.store`, `$['store']`, `$["store"]` |
-| Indices | `$[0]`, `$[-1]` for the last |
-| Wildcards | `$.*`, `$[*]` |
-| Slices | `$[1:3]`, `$[:2]`, `$[::-1]` |
-| Descendants | `$..price`, `$..[0]`, `$..*` |
-| Unions | `$[0, -1, 'name', 2:4]` |
+- It does not read JSON text. Use a parser first, such as STONJSON, which is in Pharo, or NeoJSON.
+- It does not change the JSON. It only finds values in it.
+- It has the five functions of RFC 9535, and no way to add others.
+- Regular expressions are the ones of [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485.html). This is a small language: `\d` and `(?:a)`, for example, are not in it.
 
-An invalid expression signals `JSONPathInvalidExpression`, which knows its `position`, counted from 1:
+## Documentation
 
-```smalltalk
-JSONPath parse: '$.books[0,]'. "Expected a selector, at position 11 of '$.books[0,]'"
-```
-
-## What is not there yet
-
-Filters, such as `$[?@.price < 10]`, and the functions used in them. An expression with a filter signals `JSONPathUnsupportedExpression`, at the position of the filter. What follows the filter is not read, so the expression may also be invalid.
-
-Both errors are a `JSONPathError`.
-
-## Checked by the compliance suite
-
-The tests run the [JSONPath compliance test suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite), stored in [`compliance`](compliance). Of its 753 cases, 339 pass, 0 fail and 414 are not supported: the ones with a filter. This library therefore does not comply with RFC 9535 yet.
-
-```smalltalk
-suite := JSONPathComplianceSuite run. "753 cases: 339 passed, 0 failed, 414 not supported"
-suite cases.                          "each with its outcome"
-```
+- [Use the library](docs/usage.md): the messages to send, the matches, the errors, the JSON parsers.
+- [Write expressions](docs/expressions.md): selectors, filters, how values are compared, functions.
+- [Regular expressions](docs/regular-expressions.md): what `match` and `search` accept.
+- [Performance](docs/performance.md): how long expressions take on large and deep documents.
+- [Tests](docs/tests.md): how to run the tests, the compliance suite and the benchmarks.
+- [Changelog](CHANGELOG.md)
 
 ## License
 
-MIT. The compliance suite has [its own licence](compliance/LICENSE).
+[MIT](LICENSE). Two folders hold files from other projects, with their own licences: [`compliance`](compliance/README.md) and [`unicode`](unicode/README.md).
