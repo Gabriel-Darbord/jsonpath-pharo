@@ -1,7 +1,5 @@
 "
-I am one step of a path. I take the nodes the previous step selected, and answer the ones my selectors select from them.
-
-My subclasses say which nodes the selectors apply to.
+I am one step of a path. I apply my selectors to a node the previous step selected, or to more: my subclasses say which.
 "
 Class {
 	#name : 'JSONPathSegment',
@@ -26,24 +24,28 @@ JSONPathSegment class >> selectors: aCollection [
 	^ self new initializeSelectors: aCollection
 ]
 
+{ #category : 'private' }
+JSONPathSegment >> applySelectorsTo: aNode in: anEvaluation do: aBlock [
+
+	selectors do: [ :selector | selector selectFrom: aNode in: anEvaluation do: aBlock ]
+]
+
 { #category : 'initialization' }
 JSONPathSegment >> initializeSelectors: aCollection [
 
 	selectors := aCollection
 ]
 
-{ #category : 'evaluating' }
-JSONPathSegment >> selectFrom: nodes [
+{ #category : 'testing' }
+JSONPathSegment >> isSingular [
+	"Whether I select one node at most."
 
-	^ Array streamContents: [ :stream |
-			  nodes do: [ :node |
-					  self visit: node do: [ :visited |
-							  selectors do: [ :selector | selector selectFrom: visited do: [ :selected | stream nextPut: selected ] ] ] ] ]
+	^ false
 ]
 
 { #category : 'evaluating' }
-JSONPathSegment >> visit: aNode do: aBlock [
-	"Evaluate the block with each node to apply the selectors to."
+JSONPathSegment >> selectFrom: aNode in: anEvaluation do: aBlock [
+	"Evaluate the block with each node I select, in order."
 
 	^ self subclassResponsibility
 ]

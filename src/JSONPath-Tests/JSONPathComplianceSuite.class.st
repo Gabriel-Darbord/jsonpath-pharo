@@ -3,7 +3,7 @@ I run the cases of the JSONPath compliance test suite, https://github.com/jsonpa
 
 	JSONPathComplianceSuite run
 
-answers a suite that prints how many cases passed, failed or are not supported. Its cases give the outcome of each.
+answers a suite that prints how many cases passed and how many failed. Its cases give the outcome of each.
 "
 Class {
 	#name : 'JSONPathComplianceSuite',
@@ -19,31 +19,13 @@ Class {
 { #category : 'accessing' }
 JSONPathComplianceSuite class >> file [
 
-	| file |
-	file := self repositoryDirectory / 'compliance' / 'cts.json'.
-	file exists ifFalse: [ ^ self error: 'The compliance suite is not at ' , file fullName ].
-	^ file
+	^ JSONPathRepository fileAt: #( 'compliance' 'cts.json' )
 ]
 
 { #category : 'instance creation' }
 JSONPathComplianceSuite class >> fromFile: aFileReference [
 
 	^ aFileReference readStreamDo: [ :stream | self new initializeFromJSON: (STONJSON fromStream: stream) ]
-]
-
-{ #category : 'accessing' }
-JSONPathComplianceSuite class >> repositoryDirectory [
-	"Loading keeps no file of the repository but the packages, so I look for the directory they come from: the clone when Iceberg has one, else the directory that Metacello loaded."
-
-	| registration description |
-	(IceRepository registeredRepositoryIncludingPackage: self package) ifNotNil: [ :repository |
-		repository location ifNotNil: [ :directory | ^ directory ] ].
-	registration := MetacelloProjectRegistration
-		                registrationForClassNamed: 'BaselineOfJSONPath'
-		                ifAbsent: [ ^ self error: 'JSONPath was not loaded with its baseline: where is its repository?' ].
-	description := registration repositoryDescriptions first.
-	(description beginsWith: 'tonel://') ifFalse: [ ^ self error: 'No directory in ' , description ].
-	^ (description withoutPrefix: 'tonel://') asFileReference parent
 ]
 
 { #category : 'instance creation' }
@@ -73,11 +55,10 @@ JSONPathComplianceSuite >> initializeFromJSON: aDictionary [
 { #category : 'printing' }
 JSONPathComplianceSuite >> printOn: aStream [
 
-	aStream nextPutAll: ('{1} cases: {2} passed, {3} failed, {4} not supported' format: {
+	aStream nextPutAll: ('{1} cases: {2} passed, {3} failed' format: {
 				 cases size.
 				 (self casesWithOutcome: #passed) size.
-				 (self casesWithOutcome: #failed) size.
-				 (self casesWithOutcome: #notSupported) size })
+				 (self casesWithOutcome: #failed) size })
 ]
 
 { #category : 'running' }

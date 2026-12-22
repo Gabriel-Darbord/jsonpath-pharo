@@ -15,8 +15,15 @@ JSONPathSelector class >> isAbstract [
 	^ self == JSONPathSelector
 ]
 
+{ #category : 'testing' }
+JSONPathSelector >> isSingular [
+	"Whether I select one node at most."
+
+	^ false
+]
+
 { #category : 'evaluating' }
-JSONPathSelector >> selectFrom: aNode do: aBlock [
+JSONPathSelector >> selectFrom: aNode in: anEvaluation do: aBlock [
 	"Evaluate the block with each child of the node that I select, in order."
 
 	^ self subclassResponsibility

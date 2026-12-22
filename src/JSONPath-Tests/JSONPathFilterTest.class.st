@@ -1,0 +1,219 @@
+Class {
+	#name : 'JSONPathFilterTest',
+	#superclass : 'TestCase',
+	#category : 'JSONPath-Tests',
+	#package : 'JSONPath-Tests'
+}
+
+{ #category : 'asserting' }
+JSONPathFilterTest >> assert: aCondition holds: aBoolean for: someJSON [
+
+	"The value is written as JSON, and the condition with @ for it."
+
+	self
+		assert: (('$[?' , aCondition , ']') asJSONPath hasMatchIn: { (STONJSON fromString: someJSON) }) = aBoolean
+		description: [ aCondition , ' for ' , someJSON ]
+]
+
+{ #category : 'asserting' }
+JSONPathFilterTest >> assert: aCondition holdsFor: someJSON [
+
+	self assert: aCondition holds: true for: someJSON
+]
+
+{ #category : 'asserting' }
+JSONPathFilterTest >> deny: aCondition holdsFor: someJSON [
+
+	self assert: aCondition holds: false for: someJSON
+]
+
+{ #category : 'tests - queries' }
+JSONPathFilterTest >> testAbsoluteQuery [
+
+	| json |
+	json := STONJSON fromString: '{"limit": 2, "items": [1, 2, 3], "none": []}'.
+	self assert: ('$.items[?@ < $.limit]' asJSONPath valuesIn: json) equals: #( 1 ).
+	self assert: ('$.items[?@ == $.items[1]]' asJSONPath valuesIn: json) equals: #( 2 ).
+	self assert: ('$.items[?$.none]' asJSONPath valuesIn: json) equals: #( 1 2 3 ).
+	self assert: ('$.items[?$.none[*]]' asJSONPath valuesIn: json) equals: #(  )
+]
+
+{ #category : 'tests - queries' }
+JSONPathFilterTest >> testAbsoluteQueryIsEvaluatedOnce [
+	"Else a filter with such a query takes a time quadratic in the size of the JSON."
+
+	| evaluation query count |
+	evaluation := JSONPathEvaluation on: (JSONPathNode root: #( 1 2 )).
+	query := JSONPathAbsoluteQuery segments: #(  ) isSingular: true.
+	count := 0.
+	2 timesRepeat: [
+			evaluation nodesOf: query from: [
+					count := count + 1.
+					#(  ) ] ].
+	self assert: count equals: 1
+]
+
+{ #category : 'tests - conditions' }
+JSONPathFilterTest >> testAndBindsTighterThanOr [
+
+	self assert: '@.a || @.b && @.c' holdsFor: '{"a": 1}'.
+	self deny: '(@.a || @.b) && @.c' holdsFor: '{"a": 1}'.
+	self assert: '@.a && @.b || @.c' holdsFor: '{"c": 1}'.
+	self deny: '@.a && (@.b || @.c)' holdsFor: '{"c": 1}'
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testArraysAreEqualWhenTheirElementsAre [
+
+	self assert: '@.a == @.b' holdsFor: '{"a": [1, [null, {"c": "d"}]], "b": [1.0, [null, {"c": "d"}]]}'.
+	{
+		'{"a": [1, 2], "b": [2, 1]}'.
+		'{"a": [1, 2], "b": [1, 2, 3]}'.
+		'{"a": [1, [2]], "b": [1, [3]]}'.
+		'{"a": [1, [2]], "b": [1, 2]}'.
+		'{"a": [], "b": {}}'.
+		'{"a": {}, "b": []}'.
+		'{"a": ["b"], "b": "b"}'.
+		'{"a": [], "b": null}' } do: [ :json |
+			self deny: '@.a == @.b' holdsFor: json.
+			self assert: '@.a != @.b' holdsFor: json ]
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testEqualityDoesNotDependOnTheClassOfTheCollection [
+
+	| objects |
+	objects := { Dictionary. OrderedDictionary. SmallDictionary } collect: [ :class |
+		           | object |
+		           object := class new.
+		           object at: 'a' put: (OrderedCollection with: 1 with: 'b').
+		           object ].
+	objects := objects copyWith: (Dictionary with: #a -> #( 1 #b )).
+	self assert: ('$[?@ == $[0]]' asJSONPath valuesIn: objects) size equals: 4.
+	self assert: ('$[?@ == $[3]]' asJSONPath valuesIn: objects) size equals: 4
+]
+
+{ #category : 'tests - queries' }
+JSONPathFilterTest >> testExistenceIsNotTruth [
+
+	#( 'null' 'false' '0' '""' '[]' '{}' ) do: [ :value |
+			self assert: '@.a' holdsFor: '{"a": ' , value , '}'.
+			self deny: '!@.a' holdsFor: '{"a": ' , value , '}' ].
+	self deny: '@.a' holdsFor: '{}'.
+	self assert: '!@.a' holdsFor: '{}'.
+	self deny: '@.a' holdsFor: '"a"'
+]
+
+{ #category : 'tests - queries' }
+JSONPathFilterTest >> testFilterOnObject [
+
+	| json |
+	json := STONJSON fromString: '{"a": 1, "b": 2, "c": "2"}'.
+	self assert: ('$[?@ == 2]' asJSONPath pathsIn: json) equals: #( '$[''b'']' ).
+	#( '1' '"abc"' 'null' ) do: [ :value |
+		self deny: ('$[?@ == @]' asJSONPath hasMatchIn: (STONJSON fromString: value)) ]
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testMissingIsNotNull [
+
+	self assert: '@.a == null' holdsFor: '{"a": null}'.
+	self deny: '@.a == null' holdsFor: '{}'.
+	self assert: '@.a != null' holdsFor: '{}'.
+	self assert: '@.a == @.b' holdsFor: '{}'.
+	self deny: '@.a == @.b' holdsFor: '{"a": null}'.
+	self deny: '@.a != @.b' holdsFor: '{}'
+]
+
+{ #category : 'tests - queries' }
+JSONPathFilterTest >> testNestedFilter [
+
+	| json |
+	json := STONJSON fromString: '[{"tags": [{"n": 1}]}, {"tags": [{"n": 2}, {"n": 3}]}, {}]'.
+	self assert: ('$[?@.tags[?@.n > 2]]' asJSONPath pathsIn: json) equals: #( '$[1]' ).
+	self assert: ('$[?@.tags[?@.n == $[0].tags[0].n]]' asJSONPath pathsIn: json) equals: #( '$[0]' )
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testNumbersAreComparedAsJSONNumbers [
+
+	"STONJSON reads 1e-1 as a fraction. For Pharo, that is not equal to 0.1."
+
+	{
+		('1' -> '1.0').
+		('100' -> '1e2').
+		('0.1' -> '1e-1').
+		('0.1' -> '10E-2').
+		('0' -> '-0.0').
+		('0' -> '0e10').
+		('1e400' -> '1e400').
+		('1e-400' -> '0').
+		('9007199254740993' -> '9007199254740993') } do: [ :pair |
+			| json |
+			json := '{"a": ' , pair key , ', "b": ' , pair value , '}'.
+			self assert: '@.a == @.b' holdsFor: json.
+			self assert: '@.a == ' , pair value holdsFor: json.
+			self assert: '@.b == ' , pair key holdsFor: json.
+			self assert: '@.a <= @.b && @.a >= @.b' holdsFor: json.
+			self deny: '@.a < @.b || @.a > @.b' holdsFor: json ].
+	self deny: '@ == 9007199254740992' holdsFor: '9007199254740993'
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testObjectsAreEqualWhenTheirMembersAre [
+
+	self assert: '@.a == @.b' holdsFor: '{"a": {"x": 1, "y": [2]}, "b": {"y": [2], "x": 1}}'.
+	{
+		'{"a": {"x": 1}, "b": {"x": 2}}'.
+		'{"a": {"x": null}, "b": {"y": null}}'.
+		'{"a": {"x": 1}, "b": {"x": 1, "y": 1}}'.
+		'{"a": {"x": {"y": 1}}, "b": {"x": {"y": 2}}}'.
+		'{"a": {"x": 1}, "b": 1}' } do: [ :json | self deny: '@.a == @.b' holdsFor: json ]
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testOnlyNumbersAndStringsHaveAnOrder [
+
+	{
+		'{"a": 1, "b": 2}'.
+		'{"a": -1.5, "b": -1}'.
+		'{"a": "", "b": "a"}'.
+		'{"a": "a", "b": "aa"}'.
+		'{"a": "Z", "b": "a"}' } do: [ :json |
+			self assert: '@.a < @.b && @.a <= @.b && @.b > @.a && @.b >= @.a' holdsFor: json.
+			self deny: '@.b < @.a || @.b <= @.a || @.a > @.b || @.a >= @.b' holdsFor: json ].
+	{
+		'{"a": 1, "b": "2"}'.
+		'{"a": null, "b": 1}'.
+		'{"a": false, "b": true}'.
+		'{"a": [1], "b": [2]}'.
+		'{"a": {}, "b": {"x": 1}}'.
+		'{"b": 1}' } do: [ :json |
+		self deny: '@.a < @.b || @.a <= @.b || @.a > @.b || @.a >= @.b' holdsFor: json ].
+	#( 'null' 'true' '[1]' '{"x": 1}' ) do: [ :value |
+			self assert: '@ <= @ && @ >= @' holdsFor: value.
+			self deny: '@ < @ || @ > @' holdsFor: value ].
+	self assert: '@.a <= @.b' holdsFor: '{}'
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testPrimitivesOfTwoKindsAreNotEqual [
+
+	| values |
+	values := #( 'null' 'true' 'false' '0' '1' '""' '"null"' '"1"' '[]' '{}' ).
+	values do: [ :value |
+			values do: [ :other |
+					self assert: '@[0] == @[1]' holds: value = other for: '[' , value , ', ' , other , ']'.
+					self assert: '@[0] != @[1]' holds: value ~= other for: '[' , value , ', ' , other , ']' ] ]
+]
+
+{ #category : 'tests - comparisons' }
+JSONPathFilterTest >> testStringsAreOrderedByCodePoint [
+
+	"U+FF5E comes before U+1D11E, although not in UTF-16. An accent makes another letter, and a letter followed by an accent is two characters."
+
+	self assert: '@.a < @.b' holdsFor: '{"a": "\uFF5E", "b": "\uD834\uDD1E"}'.
+	self assert: '@.a > "z"' holdsFor: '{"a": "\u00C9"}'.
+	self assert: '@.a == ''𝄞'' && @.a == "\uD834\uDD1E"' holdsFor: '{"a": "\uD834\uDD1E"}'.
+	self deny: '@.a == "\u00C9"' holdsFor: '{"a": "E\u0301"}'
+]

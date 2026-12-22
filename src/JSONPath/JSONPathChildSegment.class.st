@@ -1,5 +1,5 @@
 "
-I apply my selectors to the nodes I am given: `.name` or `[...]`.
+I apply my selectors to the node I am given: `.name` or `[...]`.
 "
 Class {
 	#name : 'JSONPathChildSegment',
@@ -9,8 +9,14 @@ Class {
 	#tag : 'Segments'
 }
 
-{ #category : 'evaluating' }
-JSONPathChildSegment >> visit: aNode do: aBlock [
+{ #category : 'testing' }
+JSONPathChildSegment >> isSingular [
 
-	aBlock value: aNode
+	^ selectors size = 1 and: [ selectors first isSingular ]
+]
+
+{ #category : 'evaluating' }
+JSONPathChildSegment >> selectFrom: aNode in: anEvaluation do: aBlock [
+
+	self applySelectorsTo: aNode in: anEvaluation do: aBlock
 ]

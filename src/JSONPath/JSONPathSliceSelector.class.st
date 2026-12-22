@@ -70,7 +70,7 @@ JSONPathSliceSelector >> selectForwardFrom: aNode do: aBlock [
 ]
 
 { #category : 'evaluating' }
-JSONPathSliceSelector >> selectFrom: aNode do: aBlock [
+JSONPathSliceSelector >> selectFrom: aNode in: anEvaluation do: aBlock [
 
 	step > 0 ifTrue: [ ^ self selectForwardFrom: aNode do: aBlock ].
 	step < 0 ifTrue: [ ^ self selectBackwardFrom: aNode do: aBlock ]

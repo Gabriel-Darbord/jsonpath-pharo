@@ -4,4 +4,4 @@
 
 SHA-256 of `cts.json`: `9041d15d892e65c6ded600581abed3c2fa988c3987e4dff91db90e5a2eede858`
 
-`JSONPathComplianceSuite`, in the package `JSONPath-Tests`, runs it.
+The test `JSONPathComplianceTest` runs it. See [the page about the tests](../docs/tests.md).

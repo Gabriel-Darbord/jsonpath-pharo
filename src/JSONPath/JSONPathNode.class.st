@@ -1,9 +1,17 @@
 "
-I am a value together with its place in the JSON it comes from: what RFC 9535 calls a node.
+I am a value together with its place in the JSON it comes from: what RFC 9535 calls a node. A JSONPath gives me for each match.
 
-I know my parent and my key in it, a member name or an index counted from 0, and write my normalized path from them only when asked. The root has neither.
+	| json node |
+	json := STONJSON fromString: '{""books"": [{""title"": ""Emma""}]}'.
+	node := '$..title' asJSONPath firstNodeIn: json ifNone: [ nil ].
+	node value. ""'Emma'""
+	node path. ""'$[''books''][0][''title'']'""
 
-I am also the only one to look at what kind of value the JSON parser gave. Anything that is neither a dictionary nor a sequenceable collection, strings included, has no children.
+My path is the normalized path of RFC 9535, section 2.7: a JSONPath expression that selects me and nothing else.
+
+I know my parent and my key in it, a member name or an index counted from 0, and write my path from them only when asked. The root has neither.
+
+My class is the only one to look at what kind of value the JSON parser gave. Anything that is neither a dictionary nor a sequenceable collection, strings included, has no children.
 "
 Class {
 	#name : 'JSONPathNode',
@@ -16,6 +24,25 @@ Class {
 	#category : 'JSONPath',
 	#package : 'JSONPath'
 }
+
+{ #category : 'testing' }
+JSONPathNode class >> isArray: aValue [
+
+	^ aValue isCollection and: [ aValue isSequenceable and: [ aValue isString not ] ]
+]
+
+{ #category : 'testing' }
+JSONPathNode class >> isObject: aValue [
+
+	^ aValue isDictionary
+]
+
+{ #category : 'testing' }
+JSONPathNode class >> isStructured: aValue [
+	"Whether it can have children."
+
+	^ aValue isCollection and: [ (self isArray: aValue) or: [ self isObject: aValue ] ]
+]
 
 { #category : 'instance creation' }
 JSONPathNode class >> root: aValue [
@@ -70,13 +97,25 @@ JSONPathNode >> initializeValue: aValue parent: aNode key: aNameOrIndex [
 { #category : 'testing' }
 JSONPathNode >> isArray [
 
-	^ value isCollection and: [ value isSequenceable and: [ value isString not ] ]
+	^ self class isArray: value
 ]
 
 { #category : 'testing' }
 JSONPathNode >> isObject [
 
-	^ value isDictionary
+	^ self class isObject: value
+]
+
+{ #category : 'private' }
+JSONPathNode >> isRoot [
+
+	^ parent isNil
+]
+
+{ #category : 'testing' }
+JSONPathNode >> isStructured [
+
+	^ self class isStructured: value
 ]
 
 { #category : 'accessing' }
@@ -85,6 +124,12 @@ JSONPathNode >> memberAt: aName ifPresent: aBlock [
 
 	self isObject ifFalse: [ ^ self ].
 	value at: aName ifPresent: [ :member | aBlock value: (self childValue: member key: aName) ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> parent [
+
+	^ parent
 ]
 
 { #category : 'accessing' }
@@ -113,11 +158,34 @@ JSONPathNode >> value [
 ]
 
 { #category : 'enumerating' }
-JSONPathNode >> withDescendantsDo: aBlock [
-	"Visit a node before its children, and the elements of an array in their order."
+JSONPathNode >> withStructuredDescendantsDo: aBlock [
+	"Visit a node before its children, and the elements of an array in their order. Leave out the values without children, as nothing can be selected from them.
 
+	The nodes on the way down are in a collection rather than in the stack of the process, which a deep value would fill."
+
+	| pending |
+	self isStructured ifFalse: [ ^ self ].
 	aBlock value: self.
-	self childrenDo: [ :child | child withDescendantsDo: aBlock ]
+	pending := OrderedCollection with: (JSONPathStructuredChildren of: self).
+	[ pending isEmpty ] whileFalse: [
+			pending last next
+				ifNil: [ pending removeLast ]
+				ifNotNil: [ :child |
+						aBlock value: child.
+						pending addLast: (JSONPathStructuredChildren of: child) ] ]
+]
+
+{ #category : 'writing' }
+JSONPathNode >> writeKeyOn: aStream [
+
+	aStream nextPut: $[.
+	key isString
+		ifTrue: [
+				aStream nextPut: $'.
+				key do: [ :character | self writeNameCharacter: character on: aStream ].
+				aStream nextPut: $' ]
+		ifFalse: [ aStream print: key ].
+	aStream nextPut: $]
 ]
 
 { #category : 'writing' }
@@ -139,14 +207,12 @@ JSONPathNode >> writeNameCharacter: aCharacter on: aStream [
 { #category : 'writing' }
 JSONPathNode >> writePathOn: aStream [
 
-	parent ifNil: [ ^ aStream nextPut: $$ ].
-	parent writePathOn: aStream.
-	aStream nextPut: $[.
-	key isString
-		ifTrue: [
-				aStream nextPut: $'.
-				key do: [ :character | self writeNameCharacter: character on: aStream ].
-				aStream nextPut: $' ]
-		ifFalse: [ aStream print: key ].
-	aStream nextPut: $]
+	| nodes node |
+	nodes := OrderedCollection new.
+	node := self.
+	[ node isRoot ] whileFalse: [
+			nodes addLast: node.
+			node := node parent ].
+	aStream nextPut: $$.
+	nodes reverseDo: [ :each | each writeKeyOn: aStream ]
 ]

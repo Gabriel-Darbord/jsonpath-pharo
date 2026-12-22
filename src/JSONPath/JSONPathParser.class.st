@@ -1,17 +1,13 @@
 "
-I parse a JSONPath expression into segments, following the grammar of RFC 9535, appendix A.
+I parse a JSONPath expression into a JSONPathQuery, following the grammar of RFC 9535, appendix A.
 
-The grammar is about ASCII digits, letters and blanks only, so I compare characters myself rather than ask them: Character>>#isDigit and the like answer for all of Unicode.
+I also check what the grammar alone does not say: that each part of a filter is used for something it can be, see JSONPathFilterExpression, and that a function exists and gets the arguments it takes. An expression I accept can be evaluated on any value.
 
 I stop at the first problem and signal it with its position.
 "
 Class {
 	#name : 'JSONPathParser',
-	#superclass : 'Object',
-	#instVars : [
-		'expression',
-		'position'
-	],
+	#superclass : 'JSONPathReader',
 	#category : 'JSONPath-Parsing',
 	#package : 'JSONPath',
 	#tag : 'Parsing'
@@ -19,46 +15,52 @@ Class {
 
 { #category : 'accessing' }
 JSONPathParser class >> maximumInteger [
-	"The integers of an expression are the ones an IEEE 754 double holds exactly."
+	"The indices of an expression are the integers an IEEE 754 double holds exactly."
 
 	^ 2 ** 53 - 1
 ]
 
-{ #category : 'instance creation' }
-JSONPathParser class >> on: aString [
+{ #category : 'parsing - filters' }
+JSONPathParser >> check: anExpression canBe: aType at: aPosition [
+	"The types of RFC 9535 are checked here, once, so that no evaluation meets a wrong one."
 
-	^ self new initializeExpression: aString
+	(anExpression canBe: aType) ifTrue: [ ^ self ].
+	aType = #value ifTrue: [ ^ self invalid: 'Expected something with a single value' at: aPosition ].
+	aType = #nodes ifTrue: [ ^ self invalid: 'Expected a query' at: aPosition ].
+	^ self invalid: 'Expected a condition, and this is a value to compare' at: aPosition
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> compare: anExpression with: anotherExpression by: anOperator [
+
+	anOperator = '==' ifTrue: [ ^ JSONPathEqual left: anExpression right: anotherExpression ].
+	anOperator = '!=' ifTrue: [
+		^ JSONPathNot condition: (JSONPathEqual left: anExpression right: anotherExpression) ].
+	anOperator = '<' ifTrue: [ ^ JSONPathLess left: anExpression right: anotherExpression ].
+	anOperator = '<=' ifTrue: [ ^ JSONPathLessOrEqual left: anExpression right: anotherExpression ].
+	anOperator = '>' ifTrue: [ ^ JSONPathLess left: anotherExpression right: anExpression ].
+	^ JSONPathLessOrEqual left: anotherExpression right: anExpression
+]
+
+{ #category : 'parsing - numbers' }
+JSONPathParser >> decimal: digits scale: anInteger [
+	"Answer the double nearest to the integer written with the digits, times ten to the power of the scale. A double has a decimal exponent between -324 and 308: past it, the exact number would only cost time and memory."
+
+	| value magnitude |
+	value := digits asInteger.
+	value = 0 ifTrue: [ ^ 0 ].
+	magnitude := digits size + anInteger.
+	magnitude > 400 ifTrue: [
+		digits first = $0 ifFalse: [ ^ Float infinity ].
+		^ self decimal: value printString scale: anInteger ].
+	magnitude < -400 ifTrue: [ ^ 0 ].
+	^ (value * (10 raisedTo: anInteger)) asFloat
 ]
 
 { #category : 'testing' }
-JSONPathParser >> atEnd [
+JSONPathParser >> isAtBlank [
 
-	^ position > expression size
-]
-
-{ #category : 'initialization' }
-JSONPathParser >> initializeExpression: aString [
-
-	expression := aString.
-	position := 1
-]
-
-{ #category : 'signaling' }
-JSONPathParser >> invalid: aReason [
-
-	^ self invalid: aReason at: position
-]
-
-{ #category : 'signaling' }
-JSONPathParser >> invalid: aReason at: aPosition [
-
-	^ JSONPathInvalidExpression signal: aReason in: expression at: aPosition
-]
-
-{ #category : 'testing' }
-JSONPathParser >> isAtDigit [
-
-	^ self atEnd not and: [ self peek between: $0 and: $9 ]
+	^ self isBlank: self peek
 ]
 
 { #category : 'testing' }
@@ -79,45 +81,74 @@ JSONPathParser >> isAtNameStart [
 ]
 
 { #category : 'testing' }
-JSONPathParser >> isHighSurrogate: aCodePoint [
+JSONPathParser >> isAtWordStart [
 
-	^ aCodePoint between: 16rD800 and: 16rDBFF
+	^ self atEnd not and: [ self peek between: $a and: $z ]
 ]
 
 { #category : 'testing' }
-JSONPathParser >> isLowSurrogate: aCodePoint [
+JSONPathParser >> isBlank: aCharacterOrNil [
 
-	^ aCodePoint between: 16rDC00 and: 16rDFFF
+	^ aCharacterOrNil isNotNil and: [ #( 32 9 10 13 ) includes: aCharacterOrNil codePoint ]
 ]
 
 { #category : 'testing' }
-JSONPathParser >> isScalarValue: aCodePoint [
-	"Whether it is a character of Unicode. Pharo also makes characters of surrogates, and of code points past the last one."
+JSONPathParser >> isSingular: aSegment from: start [
+	"Whether the segment just read selects one node at most, and is written the way RFC 9535 asks for in a query used as a value: without blanks inside the brackets."
 
-	^ aCodePoint <= 16r10FFFF and: [ (self isSurrogate: aCodePoint) not ]
-]
-
-{ #category : 'testing' }
-JSONPathParser >> isSurrogate: aCodePoint [
-
-	^ (self isHighSurrogate: aCodePoint) or: [ self isLowSurrogate: aCodePoint ]
-]
-
-{ #category : 'reading' }
-JSONPathParser >> next [
-
-	| character |
-	character := self peek.
-	position := position + 1.
-	^ character
+	aSegment isSingular ifFalse: [ ^ false ].
+	(expression at: start) = $[ ifFalse: [ ^ true ].
+	^ ((self isBlank: (expression at: start + 1)) or: [ self isBlank: (expression at: position - 2) ]) not
 ]
 
 { #category : 'parsing' }
 JSONPathParser >> parse [
-	"Answer the segments of the whole expression."
+	"Answer the query of the whole expression."
 
+	| segments |
 	(self peekFor: $$) ifFalse: [ ^ self invalid: 'Expected $' ].
-	^ Array streamContents: [ :stream | [ self atEnd ] whileFalse: [ stream nextPut: self parseSegment ] ]
+	segments := Array streamContents: [ :stream |
+			            [ self atEnd ] whileFalse: [
+					            | start |
+					            start := position.
+					            self skipBlanks.
+					            self atEnd ifTrue: [ ^ self invalid: 'Unexpected blank after the last segment' at: start ].
+					            stream nextPut: self parseSegment ] ].
+	^ JSONPathQuery segments: segments isSingular: false
+]
+
+{ #category : 'parsing - functions' }
+JSONPathParser >> parseArgumentOf: aFunctionClass at: anIndex [
+	"The grammar also lets a condition be an argument. No function takes one, so I read an operand only."
+
+	| start argument |
+	start := position.
+	anIndex > aFunctionClass parameterTypes size ifTrue: [
+		^ self invalid: 'Too many arguments for ' , aFunctionClass functionName ].
+	argument := self parseOperand.
+	self check: argument canBe: (aFunctionClass parameterTypes at: anIndex) at: start.
+	^ argument
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseBasicCondition [
+
+	| start expression |
+	(self peekFor: $!) ifTrue: [
+			self skipBlanks.
+			^ JSONPathNot condition: self parseNegatedCondition ].
+	self peek = $( ifTrue: [ ^ self parseParenthesizedCondition ].
+	start := position.
+	expression := self parseOperand.
+	self skipBlanks.
+	^ self parseComparisonOperator
+		  ifNil: [
+				  self check: expression canBe: #logical at: start.
+				  expression ]
+		  ifNotNil: [ :operator |
+				  self check: expression canBe: #value at: start.
+				  self skipBlanks.
+				  self compare: expression with: self parseComparedOperand by: operator ]
 ]
 
 { #category : 'parsing' }
@@ -135,6 +166,73 @@ JSONPathParser >> parseBracketedSelectors [
 	^ selectors asArray
 ]
 
+{ #category : 'parsing - functions' }
+JSONPathParser >> parseCallOf: aFunctionClass [
+	"The opening parenthesis is read."
+
+	| arguments |
+	arguments := OrderedCollection new.
+	self skipBlanks.
+	self peek = $) ifFalse: [
+			[
+			self skipBlanks.
+			arguments add: (self parseArgumentOf: aFunctionClass at: arguments size + 1).
+			self skipBlanks.
+			self peekFor: $, ] whileTrue ].
+	self peek = $) ifFalse: [ ^ self invalid: 'Expected , or )' ].
+	arguments size < aFunctionClass parameterTypes size ifTrue: [
+		^ self invalid: 'Missing argument for ' , aFunctionClass functionName ].
+	self next.
+	^ aFunctionClass arguments: arguments asArray
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseComparedOperand [
+
+	| start operand |
+	start := position.
+	operand := self parseOperand.
+	self check: operand canBe: #value at: start.
+	^ operand
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseComparisonOperator [
+	"Answer nil when there is none here."
+
+	^ #( '==' '!=' '<=' '>=' '<' '>' ) detect: [ :operator | self peekForAll: operator ] ifNone: [ nil ]
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseCondition [
+
+	| conditions |
+	conditions := self parseConditionsSeparatedBy: '||' with: [ self parseConjunction ].
+	^ conditions size = 1
+		  ifTrue: [ conditions first ]
+		  ifFalse: [ JSONPathOr conditions: conditions ]
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseConditionsSeparatedBy: anOperator with: aBlock [
+
+	^ Array streamContents: [ :stream |
+			  [
+			  stream nextPut: aBlock value.
+			  self skipBlanks.
+			  self peekForAll: anOperator ] whileTrue: [ self skipBlanks ] ]
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseConjunction [
+
+	| conditions |
+	conditions := self parseConditionsSeparatedBy: '&&' with: [ self parseBasicCondition ].
+	^ conditions size = 1
+		  ifTrue: [ conditions first ]
+		  ifFalse: [ JSONPathAnd conditions: conditions ]
+]
+
 { #category : 'parsing - strings' }
 JSONPathParser >> parseEscapeQuotedBy: aQuote [
 	"The backslash is read. A string can escape its own quote only."
@@ -147,6 +245,20 @@ JSONPathParser >> parseEscapeQuotedBy: aQuote [
 	character = $u ifTrue: [ ^ self parseUnicodeEscapeFrom: start ].
 	control := 'bfnrt' indexOf: character ifAbsent: [ ^ self invalid: 'Unknown escape' at: start ].
 	^ Character value: (#( 8 12 10 13 9 ) at: control)
+]
+
+{ #category : 'parsing - numbers' }
+JSONPathParser >> parseExponent [
+	"Answer 0 when there is none."
+
+	| isNegative exponent |
+	((self peekFor: $e) or: [ self peekFor: $E ]) ifFalse: [ ^ 0 ].
+	isNegative := self peekFor: $-.
+	isNegative ifFalse: [ self peekFor: $+ ].
+	exponent := self nextDigits asInteger.
+	^ isNegative
+		  ifTrue: [ exponent negated ]
+		  ifFalse: [ exponent ]
 ]
 
 { #category : 'parsing - strings' }
@@ -186,18 +298,58 @@ JSONPathParser >> parseInteger [
 	| start isNegative value |
 	start := position.
 	isNegative := self peekFor: $-.
-	self isAtDigit ifFalse: [ ^ self invalid: 'Expected a digit' ].
-	(self peekFor: $0) ifTrue: [
-			isNegative ifTrue: [ ^ self invalid: '-0 is not an integer' at: start ].
-			self isAtDigit ifTrue: [ ^ self invalid: 'An integer has no leading 0' at: start ].
-			^ 0 ].
-	value := 0.
-	[ self isAtDigit ] whileTrue: [
-			value := value * 10 + self next digitValue.
-			value > self class maximumInteger ifTrue: [ ^ self invalid: 'Integer out of range' at: start ] ].
+	value := self parseUnsignedIntegerFrom: start.
+	(isNegative and: [ value = 0 ]) ifTrue: [ ^ self invalid: '-0 is not an integer' at: start ].
+	value > self class maximumInteger ifTrue: [ ^ self invalid: 'Integer out of range' at: start ].
 	^ isNegative
 		  ifTrue: [ value negated ]
 		  ifFalse: [ value ]
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseNegatedCondition [
+	"A comparison is negated in parentheses only."
+
+	| start expression |
+	self peek = $( ifTrue: [ ^ self parseParenthesizedCondition ].
+	start := position.
+	expression := self parseOperand.
+	self check: expression canBe: #logical at: start.
+	^ expression
+]
+
+{ #category : 'parsing - numbers' }
+JSONPathParser >> parseNumber [
+	"Answer an integer for a number written as one, else a double."
+
+	| start isNegative integer fraction exponent value |
+	start := position.
+	isNegative := self peekFor: $-.
+	integer := self parseUnsignedIntegerFrom: start.
+	fraction := (self peekFor: $.)
+		            ifTrue: [ self nextDigits ]
+		            ifFalse: [ '' ].
+	exponent := self parseExponent.
+	value := (fraction isEmpty and: [ exponent = 0 ])
+		         ifTrue: [ integer ]
+		         ifFalse: [ self decimal: integer printString , fraction scale: exponent - fraction size ].
+	^ isNegative
+		  ifTrue: [ value negated ]
+		  ifFalse: [ value ]
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseOperand [
+	"A literal, a query or a function."
+
+	| character |
+	character := self peek.
+	(#( $' $" ) includes: character) ifTrue: [ ^ JSONPathLiteral value: self parseString ].
+	(self isAtDigit or: [ character = $- ]) ifTrue: [ ^ JSONPathLiteral value: self parseNumber ].
+	(self peekFor: $@) ifTrue: [ ^ self parseQueryOf: JSONPathQuery ].
+	(self peekFor: $$) ifTrue: [ ^ self parseQueryOf: JSONPathAbsoluteQuery ].
+	self isAtWordStart ifTrue: [ ^ self parseWord ].
+	^ self invalid: 'Expected a literal, a query or a function'
 ]
 
 { #category : 'parsing' }
@@ -206,13 +358,38 @@ JSONPathParser >> parseOptionalInteger [
 	^ (self isAtDigit or: [ self peek = $- ]) ifTrue: [ self parseInteger ]
 ]
 
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseParenthesizedCondition [
+
+	| condition |
+	self expect: $(.
+	self skipBlanks.
+	condition := self parseCondition.
+	self expect: $).
+	^ condition
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseQueryOf: aClass [
+	"The segments of a query in a filter. What follows them tells where they end, and the blanks before it belong to neither."
+
+	| segments isSingular start |
+	isSingular := true.
+	segments := Array streamContents: [ :stream |
+			            [
+			            self skipBlanks.
+			            start := position.
+			            #( $. $[ ) includes: self peek ] whileTrue: [
+					            | segment |
+					            segment := self parseSegment.
+					            isSingular := isSingular and: [ self isSingular: segment from: start ].
+					            stream nextPut: segment ] ].
+	^ aClass segments: segments isSingular: isSingular
+]
+
 { #category : 'parsing' }
 JSONPathParser >> parseSegment [
 
-	| start |
-	start := position.
-	self skipBlanks.
-	self atEnd ifTrue: [ ^ self invalid: 'Unexpected blank after the last segment' at: start ].
 	(self peekFor: $.) ifFalse: [ ^ JSONPathChildSegment selectors: self parseBracketedSelectors ].
 	(self peekFor: $.) ifFalse: [ ^ JSONPathChildSegment selectors: { self parseShorthandSelector } ].
 	^ JSONPathDescendantSegment selectors: (self peek = $[
@@ -228,7 +405,9 @@ JSONPathParser >> parseSelector [
 	(#( $' $" ) includes: character) ifTrue: [ ^ JSONPathNameSelector named: self parseString ].
 	(self peekFor: $*) ifTrue: [ ^ JSONPathWildcardSelector new ].
 	(self isAtDigit or: [ #( $- $: ) includes: character ]) ifTrue: [ ^ self parseIndexOrSlice ].
-	character = $? ifTrue: [ ^ self unsupported: 'Filters are not supported' ].
+	(self peekFor: $?) ifTrue: [
+			self skipBlanks.
+			^ JSONPathFilterSelector condition: self parseCondition ].
 	^ self invalid: 'Expected a selector'
 ]
 
@@ -280,30 +459,43 @@ JSONPathParser >> parseUnicodeEscapeFrom: start [
 	^ Character value: 16r10000 + ((high - 16rD800) * 16r400) + (low - 16rDC00)
 ]
 
-{ #category : 'reading' }
-JSONPathParser >> peek [
-	"Answer nil at the end."
+{ #category : 'parsing' }
+JSONPathParser >> parseUnsignedIntegerFrom: start [
+	"Read the digits of an integer whose sign, if any, is at the given position."
 
-	^ expression at: position ifAbsent: [ nil ]
+	| digits |
+	digits := self nextDigits.
+	(digits size > 1 and: [ digits first = $0 ]) ifTrue: [ ^ self invalid: 'An integer has no leading 0' at: start ].
+	^ digits asInteger
+]
+
+{ #category : 'parsing - filters' }
+JSONPathParser >> parseWord [
+
+	| start word |
+	start := position.
+	[ self isAtWordStart or: [ self isAtDigit or: [ self peek = $_ ] ] ] whileTrue: [ self next ].
+	word := expression copyFrom: start to: position - 1.
+	(self peekFor: $() ifTrue: [
+			^ self parseCallOf: (JSONPathFunction named: word ifNone: [ ^ self invalid: 'Unknown function ' , word at: start ]) ].
+	word = 'true' ifTrue: [ ^ JSONPathLiteral value: true ].
+	word = 'false' ifTrue: [ ^ JSONPathLiteral value: false ].
+	word = 'null' ifTrue: [ ^ JSONPathLiteral value: nil ].
+	^ self invalid: 'Expected a literal, a query or a function' at: start
 ]
 
 { #category : 'reading' }
-JSONPathParser >> peekFor: aCharacter [
-	"Read the next character if it is the given one, and answer whether it was."
+JSONPathParser >> peekForAll: aString [
+	"Read the given characters if they are the next ones, and answer whether they were."
 
-	self peek = aCharacter ifFalse: [ ^ false ].
-	position := position + 1.
+	aString doWithIndex: [ :character :index |
+		(expression at: position + index - 1 ifAbsent: [ ^ false ]) = character ifFalse: [ ^ false ] ].
+	position := position + aString size.
 	^ true
 ]
 
 { #category : 'reading' }
 JSONPathParser >> skipBlanks [
 
-	[ self atEnd not and: [ #( 32 9 10 13 ) includes: self peek codePoint ] ] whileTrue: [ self next ]
-]
-
-{ #category : 'signaling' }
-JSONPathParser >> unsupported: aReason [
-
-	^ JSONPathUnsupportedExpression signal: aReason in: expression at: position
+	[ self isAtBlank ] whileTrue: [ self next ]
 ]

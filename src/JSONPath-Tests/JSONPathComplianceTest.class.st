@@ -20,23 +20,9 @@ JSONPathComplianceTest >> setUp [
 ]
 
 { #category : 'tests' }
-JSONPathComplianceTest >> testCounts [
-	"The suite is pinned, so are its counts. They change with what the library supports."
+JSONPathComplianceTest >> testEveryCasePasses [
+	"The number of cases shows that the whole suite ran."
 
-	self assert: suite printString equals: '753 cases: 339 passed, 0 failed, 414 not supported'
-]
-
-{ #category : 'tests' }
-JSONPathComplianceTest >> testNoCaseFails [
-
-	self assertEmpty: (suite casesWithOutcome: #failed)
-]
-
-{ #category : 'tests' }
-JSONPathComplianceTest >> testOnlyFiltersAreNotSupported [
-	"Else a case the library should handle could hide among the ones it does not support."
-
-	self
-		assertCollection: (suite casesWithOutcome: #notSupported)
-		hasSameElements: (suite cases select: [ :each | each usesFilter ])
+	self assertEmpty: (suite cases reject: [ :each | each outcome = #passed ]).
+	self assert: suite printString equals: '753 cases: 753 passed, 0 failed'
 ]

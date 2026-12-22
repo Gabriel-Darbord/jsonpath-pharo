@@ -2,7 +2,6 @@
 I am one case of the JSONPath compliance test suite, and once run, its outcome:
 
 - #passed: the library gave a result the suite accepts, or rejected as invalid an expression the suite says is invalid.
-- #notSupported: the library said that it does not support the expression.
 - #failed: anything else, an unexpected error included. My detail then says what happened.
 "
 Class {
@@ -74,7 +73,6 @@ JSONPathComplianceCase >> outcome [
 { #category : 'running' }
 JSONPathComplianceCase >> outcomeOf: anError [
 
-	anError class = JSONPathUnsupportedExpression ifTrue: [ ^ #notSupported ].
 	(isInvalid and: [ anError class = JSONPathInvalidExpression ]) ifTrue: [ ^ #passed ].
 	detail := anError description.
 	^ #failed
@@ -106,15 +104,14 @@ JSONPathComplianceCase >> run [
 { #category : 'running' }
 JSONPathComplianceCase >> runExpression [
 
-	| path nodes result |
+	| path result |
 	path := JSONPath parse: selector.
 	isInvalid ifTrue: [
 			detail := 'the invalid expression was accepted'.
 			^ #failed ].
-	nodes := path nodesIn: document.
 	result := {
-		          (nodes collect: [ :node | node value ]).
-		          (nodes collect: [ :node | node path ]) }.
+		          (path valuesIn: document).
+		          (path pathsIn: document) }.
 	(acceptedResults includes: result) ifTrue: [ ^ #passed ].
 	detail := 'got ' , result printString.
 	^ #failed
@@ -124,11 +121,4 @@ JSONPathComplianceCase >> runExpression [
 JSONPathComplianceCase >> selector [
 
 	^ selector
-]
-
-{ #category : 'testing' }
-JSONPathComplianceCase >> usesFilter [
-	"Whether the expression has a filter, told without the library: a question mark that is not in a quoted name. Functions only occur in filters. An expression with a function elsewhere is invalid."
-
-	^ (selector copyWithRegex: '"[^"]*"|''[^'']*''' matchesReplacedWith: '') includes: $?
 ]

@@ -33,15 +33,6 @@ JSONPathComplianceCaseTest >> testAnyListedResultPasses [
 ]
 
 { #category : 'tests' }
-JSONPathComplianceCaseTest >> testFilterIsNotSupported [
-
-	self
-		assert: '{"name": "", "selector": "$[?@]", "document": [1], "result": [1], "result_paths": ["$[0]"]}'
-		hasOutcome: #notSupported.
-	self assert: '{"name": "", "selector": "$[?]", "invalid_selector": true}' hasOutcome: #notSupported
-]
-
-{ #category : 'tests' }
 JSONPathComplianceCaseTest >> testInvalidExpression [
 
 	self assert: '{"name": "", "selector": "$[", "invalid_selector": true}' hasOutcome: #passed.

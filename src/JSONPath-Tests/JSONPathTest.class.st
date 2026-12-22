@@ -14,6 +14,12 @@ JSONPathTest >> assert: anExpression in: aValue selects: values at: paths [
 	self assert: (nodes collect: [ :node | node path ]) equals: paths
 ]
 
+{ #category : 'running' }
+JSONPathTest >> books [
+
+	^ STONJSON fromString: '{"books": [{"title": null, "price": 8}, {"title": "Emma"}, {"price": 12}]}'
+]
+
 { #category : 'tests - values' }
 JSONPathTest >> testAnyDictionaryIsAnObject [
 
@@ -35,6 +41,13 @@ JSONPathTest >> testAnySequenceableCollectionIsAnArray [
 			self assert: '$[::-1]' in: array selects: #( 2 1 ) at: #( '$[1]' '$[0]' ) ]
 ]
 
+{ #category : 'tests - use' }
+JSONPathTest >> testAsJSONPath [
+
+	self assert: ('$.books[1].title' asJSONPath valuesIn: self books) equals: #( 'Emma' ).
+	self should: [ 'books' asJSONPath ] raise: JSONPathInvalidExpression
+]
+
 { #category : 'tests - selectors' }
 JSONPathTest >> testDescendantsVisitParentsFirst [
 
@@ -52,10 +65,51 @@ JSONPathTest >> testEqualValuesAreSeparateMatches [
 	self assert: '$[0, 0]' in: #( 7 7 ) selects: #( 7 7 ) at: #( '$[0]' '$[0]' )
 ]
 
+{ #category : 'tests - use' }
+JSONPathTest >> testExpressionIsReusable [
+
+	| path |
+	path := JSONPath parse: '$[?@ == $[0]]'.
+	self assert: path expression equals: '$[?@ == $[0]]'.
+	#( 1 2 ) do: [ :each | self assert: (path valuesIn: { each. 3 }) equals: { each } ]
+]
+
+{ #category : 'tests - use' }
+JSONPathTest >> testFirstMatch [
+
+	| titles |
+	titles := '$.books[*].title' asJSONPath.
+	self assert: (titles firstValueIn: self books ifNone: [ #none ]) equals: nil.
+	self assert: (titles firstNodeIn: self books ifNone: [ #none ]) path equals: '$[''books''][0][''title'']'.
+	self assert: (titles firstValueIn: 1 ifNone: [ #none ]) equals: #none.
+	self assert: (titles firstNodeIn: 1 ifNone: [ #none ]) equals: #none
+]
+
+{ #category : 'tests - use' }
+JSONPathTest >> testHasMatch [
+
+	self assert: ('$.books[0].title' asJSONPath hasMatchIn: self books).
+	self deny: ('$.books[2].title' asJSONPath hasMatchIn: self books)
+]
+
 { #category : 'tests - selectors' }
 JSONPathTest >> testIndexOutOfBounds [
 
 	#( '$[2]' '$[-3]' ) do: [ :expression | self assert: expression in: #( 1 2 ) selects: #(  ) at: #(  ) ]
+]
+
+{ #category : 'tests - use' }
+JSONPathTest >> testMatchesAreGivenAsTheyAreFound [
+	"The first match is enough to answer, however long the rest would take. The last value is a fraction without a numerator, which cannot be compared."
+
+	| array path |
+	array := {
+		         (Dictionary with: 'a' -> 1).
+		         (Dictionary with: 'a' -> Fraction new) }.
+	path := '$..[?@ >= 1]' asJSONPath.
+	self should: [ path valuesIn: array ] raise: Error.
+	self assert: (path firstValueIn: array ifNone: [ nil ]) equals: 1.
+	self assert: (path hasMatchIn: array)
 ]
 
 { #category : 'tests - values' }
@@ -85,6 +139,20 @@ JSONPathTest >> testNamesAreComparedByCharacter [
 	self assert: '$["e\u0301"]' in: object selects: #( 2 ) at: { ('$[''' , decomposed , ''']') }
 ]
 
+{ #category : 'tests - use' }
+JSONPathTest >> testNodesValuesAndPaths [
+
+	| path nodes |
+	path := '$.books[*].price' asJSONPath.
+	nodes := OrderedCollection new.
+	path nodesIn: self books do: [ :node | nodes add: node ].
+	self assert: (path valuesIn: self books) equals: #( 8 12 ).
+	self assert: (path pathsIn: self books) equals: #( '$[''books''][0][''price'']' '$[''books''][2][''price'']' ).
+	self assert: ((path nodesIn: self books) collect: [ :node | node path -> node value ]) equals: (nodes asArray collect: [ :node |
+			 node path -> node value ]).
+	self assert: ('$.none' asJSONPath nodesIn: self books) equals: #(  )
+]
+
 { #category : 'tests - paths' }
 JSONPathTest >> testNormalizedPathEscapes [
 
@@ -111,15 +179,6 @@ JSONPathTest >> testNormalizedPathSelectsItsNode [
 			self assert: found size equals: 1.
 			self assert: found first value identicalTo: node value.
 			self assert: found first path equals: node path ]
-]
-
-{ #category : 'tests' }
-JSONPathTest >> testPathIsReusable [
-
-	| path |
-	path := JSONPath parse: '$[0]'.
-	self assert: path expression equals: '$[0]'.
-	#( 1 2 ) do: [ :each | self assert: (path nodesIn: { each }) first value equals: each ]
 ]
 
 { #category : 'tests' }

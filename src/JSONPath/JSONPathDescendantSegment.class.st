@@ -1,5 +1,5 @@
 "
-I apply my selectors to the nodes I am given and to all their descendants: `..name` or `..[...]`.
+I apply my selectors to the node I am given and to all its descendants: `..name` or `..[...]`.
 "
 Class {
 	#name : 'JSONPathDescendantSegment',
@@ -10,7 +10,7 @@ Class {
 }
 
 { #category : 'evaluating' }
-JSONPathDescendantSegment >> visit: aNode do: aBlock [
+JSONPathDescendantSegment >> selectFrom: aNode in: anEvaluation do: aBlock [
 
-	aNode withDescendantsDo: aBlock
+	aNode withStructuredDescendantsDo: [ :each | self applySelectorsTo: each in: anEvaluation do: aBlock ]
 ]

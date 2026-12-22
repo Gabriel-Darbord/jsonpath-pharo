@@ -24,8 +24,14 @@ JSONPathIndexSelector >> initializeIndex: anInteger [
 	index := anInteger
 ]
 
+{ #category : 'testing' }
+JSONPathIndexSelector >> isSingular [
+
+	^ true
+]
+
 { #category : 'evaluating' }
-JSONPathIndexSelector >> selectFrom: aNode do: aBlock [
+JSONPathIndexSelector >> selectFrom: aNode in: anEvaluation do: aBlock [
 
 	| count position |
 	count := aNode elementCount.

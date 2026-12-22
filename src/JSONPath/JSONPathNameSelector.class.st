@@ -24,8 +24,14 @@ JSONPathNameSelector >> initializeName: aString [
 	name := aString
 ]
 
+{ #category : 'testing' }
+JSONPathNameSelector >> isSingular [
+
+	^ true
+]
+
 { #category : 'evaluating' }
-JSONPathNameSelector >> selectFrom: aNode do: aBlock [
+JSONPathNameSelector >> selectFrom: aNode in: anEvaluation do: aBlock [
 
 	aNode memberAt: name ifPresent: aBlock
 ]

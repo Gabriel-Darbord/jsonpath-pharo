@@ -12,7 +12,7 @@ Class {
 }
 
 { #category : 'evaluating' }
-JSONPathWildcardSelector >> selectFrom: aNode do: aBlock [
+JSONPathWildcardSelector >> selectFrom: aNode in: anEvaluation do: aBlock [
 
 	aNode childrenDo: aBlock
 ]
