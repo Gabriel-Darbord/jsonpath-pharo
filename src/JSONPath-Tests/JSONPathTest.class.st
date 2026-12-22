@@ -84,6 +84,25 @@ JSONPathTest >> testAsJSONPath [
 ]
 
 { #category : 'tests - selectors' }
+JSONPathTest >> testDescendantsOfAnObjectOfAnySize [
+	"The descent reads the members of an object in groups. Each member comes once and in order, wherever a group ends, and also when it has no children itself."
+
+	#( 0 1 15 16 17 63 64 65 256 257 1000 ) do: [ :size |
+			| json odd |
+			odd := (1 to: size) select: [ :each | each odd ].
+			json := OrderedDictionary new.
+			1 to: size do: [ :each |
+					json at: each printString put: (each odd
+							 ifTrue: [ { each } ]
+							 ifFalse: [ each ]) ].
+			self
+				assert: '$..[0]'
+				in: json
+				selects: odd asArray
+				at: (odd collect: [ :each | '$[''{1}''][0]' format: { each } ] as: Array) ]
+]
+
+{ #category : 'tests - selectors' }
 JSONPathTest >> testDescendantsVisitParentsFirst [
 
 	self
@@ -131,6 +150,18 @@ JSONPathTest >> testFirstMatch [
 	self assert: (titles firstNodeIn: self books ifNone: [ #none ]) path equals: '$[''books''][0][''title'']'.
 	self assert: (titles firstValueIn: 1 ifNone: [ #none ]) equals: #none.
 	self assert: (titles firstNodeIn: 1 ifNone: [ #none ]) equals: #none
+]
+
+{ #category : 'tests - use' }
+JSONPathTest >> testFirstMatchDoesNotReadALargeObject [
+	"The descent reads the members of an object in groups. The first match is in the first group, however many members there are."
+
+	| path json |
+	path := '$..[0]' asJSONPath.
+	json := JSONPathWatchedDictionary new.
+	1 to: 1000 do: [ :each | json at: each printString put: { each } ].
+	self assert: (path firstValueIn: json ifNone: [ nil ]) equals: 1.
+	self assert: json reads equals: JSONPathStructuredMembers firstGroupSize
 ]
 
 { #category : 'tests - use' }

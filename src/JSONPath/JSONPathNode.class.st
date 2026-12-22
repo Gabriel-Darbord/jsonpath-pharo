@@ -152,13 +152,17 @@ JSONPathNode >> printOn: aStream [
 ]
 
 { #category : 'accessing' }
-JSONPathNode >> structuredMembers [
-	"Answer the members of an object that have children themselves."
+JSONPathNode >> structuredMembersFrom: aPosition to: anotherPosition [
+	"Answer the members of an object that have children themselves, among the ones between two positions, counted from 1. Do not look at the members after them."
 
-	| members |
+	| members position |
 	members := OrderedCollection new.
+	position := 0.
 	value keysAndValuesDo: [ :name :member |
-		(self class isStructured: member) ifTrue: [ members addLast: (self childValue: member key: name) ] ].
+			position := position + 1.
+			(position >= aPosition and: [ self class isStructured: member ]) ifTrue: [
+				members addLast: (self childValue: member key: name) ].
+			position >= anotherPosition ifTrue: [ ^ members ] ].
 	^ members
 ]
 

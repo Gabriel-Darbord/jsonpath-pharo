@@ -2,7 +2,7 @@
 
 Two properties matter more than the times:
 
-- **The search stops when it can.** Asking for the first match, or whether there is one, does not look at the rest of the JSON.
+- **The search stops when it can.** Asking for the first match, or whether there is one, does not search the rest of the JSON. When `..` goes into an object, it reads the members in groups, so it can look at some members after the match. The time depends on where the match is, not on the size of the object.
 - **Depth is not a limit.** The library walks and compares values without recursion, so a value nested a million times deep is not a problem. The cost only depends on the size.
 
 An expression can still ask for a lot of work. `$..[?@..a]` searches all descendants of each descendant. The paths of deeply nested values are long, so `pathsIn:` on all the levels of a deep value takes a time quadratic in the depth.
@@ -56,3 +56,4 @@ Measured in December 2026 with Pharo 14 on a recent laptop with an ARM processor
 - The regular expressions used to work out again, for each character, what each part of the pattern leads to. They now keep it. The slowest test, a pattern with 300 states active at the same time, went from 25 seconds to 1.
 - Only the queries that start with `$` used to be evaluated once, and all their nodes were kept. A function or a comparison of such queries was evaluated again for each value. Now the result is kept, and not the nodes. On an array of 16,000 elements, `$[?count($[*]) > 0]` went from 870 milliseconds to 2. A test such as `$[?$[*]]` now stops at the first node.
 - The states of a repetition with a fixed count, such as `a{8000}`, used to have the same hash, so looking for one of them compared it with many others. For a string of 8,000 characters, `a{8000}` went from 4.4 seconds to 0.03, and `(a|b){8000}` from 15 seconds to 0.04.
+- When `..` went into an object, it used to read all the members before it visited the first one. It now reads them in groups, as it already read arrays one element at a time. On an object of 1,000,000 members, `hasMatchIn:` with `$..[0]` went from about 330 milliseconds to less than 1 when the first member matches. A group starts again from the first member, so finding all the matches in such an object went from about 0.8 seconds to 1.1.
