@@ -449,7 +449,7 @@ JSONPathParser >> parseStringCharacterQuotedBy: aQuote [
 
 { #category : 'parsing - strings' }
 JSONPathParser >> parseUnicodeEscapeFrom: start [
-	"The backslash, at the given position, and the u are read. A character past U+FFFF takes two escapes, a high and a low surrogate, and neither goes alone."
+	"The backslash, at the given position, and the u are read. A character past U+FFFF takes two escapes, a high and a low surrogate, and neither goes alone. Each of them holds ten bits of what is past U+FFFF."
 
 	| high low |
 	high := self parseHexadecimalCode.
@@ -458,7 +458,7 @@ JSONPathParser >> parseUnicodeEscapeFrom: start [
 		^ self invalid: 'Unpaired surrogate' at: start ].
 	low := self parseHexadecimalCode.
 	(self isLowSurrogate: low) ifFalse: [ ^ self invalid: 'Unpaired surrogate' at: start ].
-	^ Character value: 16r10000 + (high - 16rD800 * 16r400) + (low - 16rDC00)
+	^ Character value: ((high bitAnd: 16r3FF) bitShift: 10) + (low bitAnd: 16r3FF) + 16r10000
 ]
 
 { #category : 'parsing' }
