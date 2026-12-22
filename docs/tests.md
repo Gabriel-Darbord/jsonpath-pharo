@@ -5,7 +5,7 @@ Load the group `Tests` from a clone of the repository:
 ```smalltalk
 Metacello new
 	baseline: 'JSONPath';
-	repository: 'tonel:///path/to/jsonpath-pharo/src';
+	repository: 'tonel:///path/to/pharo-jsonpath/src';
 	load: 'Tests'
 ```
 

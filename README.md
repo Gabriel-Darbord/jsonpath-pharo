@@ -1,7 +1,7 @@
 # JSONPath for Pharo
 
 [![Pharo](https://img.shields.io/badge/Pharo-13--15-%23aac9ff.svg)](https://github.com/pharo-project/Pharo)
-[![CI](https://github.com/Gabriel-Darbord/jsonpath-pharo/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Gabriel-Darbord/jsonpath-pharo/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![CI](https://github.com/Gabriel-Darbord/pharo-jsonpath/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/Gabriel-Darbord/pharo-jsonpath/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
 JSONPath selects values in JSON with a short expression. This library evaluates such expressions on JSON that a Pharo program has already parsed. For each match, it gives the value and the path of the value.
 
@@ -26,7 +26,7 @@ In Pharo 13 or later:
 ```smalltalk
 Metacello new
 	baseline: 'JSONPath';
-	repository: 'github://Gabriel-Darbord/jsonpath-pharo:main/src';
+	repository: 'github://Gabriel-Darbord/pharo-jsonpath:main/src';
 	load
 ```
 
