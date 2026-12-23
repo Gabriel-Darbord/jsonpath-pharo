@@ -329,7 +329,7 @@ def expect(condition, message):
 
 def check_case(case, result, seen):
     document, rules = case["document"], case["rules"]
-    ordered = result["reader"] == "ordered"
+    ordered = result["reader"] != "default"
     expect(result["original"], "the original document changed")
     if case["matches"] is None:
         expect(result["outcome"] == "invalid", "an invalid selector was accepted")
@@ -452,7 +452,7 @@ def check(arguments):
         results = [json.loads(line) for line in lines]
     failures = 0
     counts = {}
-    for reader in ("default", "ordered"):
+    for reader in ("default", "ordered", "symbols"):
         mine = {result["id"]: result for result in results if result["reader"] == reader}
         if mine.keys() != cases.keys():
             sys.exit(f"{len(mine)} results for {len(cases)} cases with the reader {reader}")

@@ -36,7 +36,13 @@ venv/bin/python replay/replay.py check cases.json results.jsonl
 - **Random edits**, of one to four rules, on random documents. [jsonpath-rfc9535](https://pypi.org/project/jsonpath-rfc9535/) finds their matches. `check` fails when a kind of case that matters is missing, such as a slice that goes backwards, several removals in one array, or a filter that reads a value that another rule changes.
 - **A few written by hand**, for the controls below and for members named `-`.
 
-Pharo makes each edit twice: on what STONJSON reads, and on what NeoJSON reads as an `OrderedCollection` and an `OrderedDictionary`. The second time, the order of the members is compared too.
+Pharo makes each edit three times, on what these readers give:
+
+- `default`: STONJSON, with an `Array` and a `Dictionary`.
+- `ordered`: NeoJSON, with an `OrderedCollection` and an `OrderedDictionary`.
+- `symbols`: NeoJSON, with an `Array` and an `OrderedIdentityDictionary`, whose keys are symbols.
+
+For the last two, the order of the members is compared too.
 
 ## The comparison
 

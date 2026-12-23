@@ -62,14 +62,14 @@ JSONPathEdit >> remove: aPathOrString [
 
 { #category : 'adding' }
 JSONPathEdit >> replace: aPathOrString using: aBlock [
-	"Replace each match with what the block answers for its node. The block is evaluated once for each location, on the original document, and must not change it. It answers a JSON value."
+	"Replace each match with a copy of what the block answers for its node. The block is evaluated once for each location, on the original document, and must not change it. It answers a JSON value."
 
 	rules add: (JSONPathReplacementRule path: aPathOrString asJSONPath block: aBlock)
 ]
 
 { #category : 'adding' }
 JSONPathEdit >> replace: aPathOrString with: aValue [
-	"Replace each match with a JSON value. Each match gets its own copy of an object or array: STONJSON does not write a document that holds the same collection twice."
+	"Replace each match with a copy of a JSON value."
 
-	self replace: aPathOrString using: [ :node | JSONPathNode separateCopyOf: aValue ]
+	self replace: aPathOrString using: [ :node | aValue ]
 ]

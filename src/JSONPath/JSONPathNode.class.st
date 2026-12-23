@@ -65,18 +65,31 @@ JSONPathNode class >> root: aValue [
 
 { #category : 'editing' }
 JSONPathNode class >> separateCopyOf: aValue [
-	"Answer the same JSON value, in objects and arrays that nothing else holds."
+	"Answer the same JSON value, in objects, arrays and strings that nothing else holds."
 
 	| copy pending |
-	(self isStructured: aValue) ifFalse: [ ^ aValue ].
-	copy := self editableCopyOf: aValue.
+	copy := self separateShallowCopyOf: aValue.
+	(self isStructured: copy) ifFalse: [ ^ copy ].
 	pending := OrderedCollection with: copy.
 	[ pending isEmpty ] whileFalse: [
 			| each |
 			each := pending removeLast.
 			each keysAndValuesDo: [ :key :child |
-				(self isStructured: child) ifTrue: [ each at: key put: (pending addLast: (self editableCopyOf: child)) ] ] ].
+					child isCollection ifTrue: [
+							| childCopy |
+							childCopy := self separateShallowCopyOf: child.
+							each at: key put: childCopy.
+							(self isStructured: childCopy) ifTrue: [ pending addLast: childCopy ] ] ] ].
 	^ copy
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> separateShallowCopyOf: aValue [
+
+	(self isStructured: aValue) ifTrue: [ ^ self editableCopyOf: aValue ].
+	^ aValue isString
+		  ifTrue: [ aValue copy ]
+		  ifFalse: [ aValue ]
 ]
 
 { #category : 'instance creation' }
@@ -148,7 +161,16 @@ JSONPathNode >> isStructured [
 
 { #category : 'accessing' }
 JSONPathNode >> key [
-	"Answer my place in my parent: a member name, or an index counted from 0. The root has none."
+	"Answer my place in my parent: a member name, or an index counted from 0. The root has none. A name is a new string, as the document or the expression holds the other one."
+
+	^ key isString
+		  ifTrue: [ key asString copy ]
+		  ifFalse: [ key ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> keyInDocument [
+	"Answer the key as the document or the expression holds it, a symbol for some. It must not leave the library."
 
 	^ key
 ]

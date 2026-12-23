@@ -22,8 +22,9 @@ JSONPathNameSelector class >> named: aString [
 
 { #category : 'initialization' }
 JSONPathNameSelector >> initializeName: aString [
+	"A symbol finds a member in every kind of dictionary. One that compares its keys by identity, such as an IdentityDictionary, does not find a symbol from a string. In the others, a symbol and a string with the same characters are equal."
 
-	name := aString
+	name := aString asSymbol
 ]
 
 { #category : 'testing' }

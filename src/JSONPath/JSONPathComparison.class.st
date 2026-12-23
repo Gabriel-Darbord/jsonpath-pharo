@@ -50,14 +50,21 @@ JSONPathComparison >> compareNumber: aNumber with: anotherNumber by: aBlock [
 { #category : 'private' }
 JSONPathComparison >> doChildrenOf: aValue equal: anotherValue pendingIn: pending [
 
-	(JSONPathNode isArray: aValue) ifTrue: [
-			((JSONPathNode isArray: anotherValue) and: [ aValue size = anotherValue size ]) ifFalse: [ ^ false ].
-			aValue with: anotherValue do: [ :each :other | (self mayElement: each equal: other pendingIn: pending) ifFalse: [ ^ false ] ].
-			^ true ].
-	((JSONPathNode isObject: anotherValue) and: [ aValue size = anotherValue size ]) ifFalse: [ ^ false ].
-	aValue keysAndValuesDo: [ :name :each |
+	aValue size = anotherValue size ifFalse: [ ^ false ].
+	(JSONPathNode isObject: aValue) ifTrue: [
+		^ (JSONPathNode isObject: anotherValue) and: [ self doMembersOf: aValue equal: anotherValue pendingIn: pending ] ].
+	(JSONPathNode isArray: anotherValue) ifFalse: [ ^ false ].
+	aValue with: anotherValue do: [ :each :other | (self mayElement: each equal: other pendingIn: pending) ifFalse: [ ^ false ] ].
+	^ true
+]
+
+{ #category : 'private' }
+JSONPathComparison >> doMembersOf: anObject equal: anotherObject pendingIn: pending [
+	"The names can be strings in one object and symbols in the other. An IdentityDictionary finds only a symbol."
+
+	anObject keysAndValuesDo: [ :name :each |
 			| other |
-			other := anotherValue at: name ifAbsent: [ ^ false ].
+			other := anotherObject at: name ifAbsent: [ anotherObject at: name asSymbol ifAbsent: [ ^ false ] ].
 			(self mayElement: each equal: other pendingIn: pending) ifFalse: [ ^ false ] ].
 	^ true
 ]

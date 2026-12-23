@@ -26,20 +26,22 @@ JSONPathReplacement class >> node: aNode newValue: aValue [
 JSONPathReplacement >> asPatchOperation [
 
 	^ super asPatchOperation
-		  at: 'value' put: newValue;
+		  at: 'value' put: self newValue;
 		  yourself
 ]
 
 { #category : 'initialization' }
 JSONPathReplacement >> initializeNewValue: aValue [
+	"The one who gave the value can still change it."
 
-	newValue := aValue
+	newValue := JSONPathNode separateCopyOf: aValue
 ]
 
 { #category : 'accessing' }
 JSONPathReplacement >> newValue [
+	"Answer a new copy each time. So changing an edited document changes neither my plan nor the other documents it gives, and a value put at several places is not shared: STONJSON does not write a document that holds the same collection twice."
 
-	^ newValue
+	^ JSONPathNode separateCopyOf: newValue
 ]
 
 { #category : 'accessing' }

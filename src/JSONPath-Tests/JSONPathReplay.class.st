@@ -5,7 +5,7 @@ I make the edits that the program replay/replay.py of the repository asks for, a
 
 I read a JSON array of cases. A case has an `id`, a `document` and `rules`. A rule has an `op`, a `path`, and the `value` of a replacement. When a replacement has no value, a block makes one from the path and the old value of the node.
 
-I make each case twice: with what STONJSON reads by default, and with what NeoJSON reads into collections that grow and keep their order. I write one JSON object on a line for each.
+I make each case three times: with what STONJSON reads by default, with what NeoJSON reads into collections that grow and keep their order, and with the names of the members as symbols, in dictionaries that compare them by identity. I write one JSON object on a line for each.
 "
 Class {
 	#name : 'JSONPathReplay',
@@ -103,19 +103,29 @@ JSONPathReplay >> resultOf: aCase [
 { #category : 'running' }
 JSONPathReplay >> runCases: aString on: aStream [
 
-	| ordered |
+	| cases symbols |
 	self
 		runEach: (STONJSON fromString: aString)
 		reader: 'default'
 		writer: [ :value | STONJSON toString: value ]
 		on: aStream.
-	ordered := (NeoJSONReader on: aString readStream)
-		           listClass: OrderedCollection;
-		           mapClass: OrderedDictionary;
-		           next.
+	cases := (NeoJSONReader on: aString readStream)
+		         listClass: OrderedCollection;
+		         mapClass: OrderedDictionary;
+		         next.
 	self
-		runEach: ordered
+		runEach: cases
 		reader: 'ordered'
+		writer: [ :value | NeoJSONWriter toString: value ]
+		on: aStream.
+	symbols := (NeoJSONReader on: aString readStream)
+		           propertyNamesAsSymbols: true;
+		           mapClass: OrderedIdentityDictionary;
+		           next.
+	cases with: symbols do: [ :case :other | case at: 'document' put: (other at: #document) ].
+	self
+		runEach: cases
+		reader: 'symbols'
 		writer: [ :value | NeoJSONWriter toString: value ]
 		on: aStream
 ]

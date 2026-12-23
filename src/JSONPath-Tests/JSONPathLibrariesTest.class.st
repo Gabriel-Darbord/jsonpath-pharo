@@ -36,6 +36,16 @@ JSONPathLibrariesTest >> readers [
 				  next ].
 		  [ :string |
 			  (NeoJSONReader on: string readStream)
+				  propertyNamesAsSymbols: true;
+				  mapClass: IdentityDictionary;
+				  next ].
+		  [ :string |
+			  (NeoJSONReader on: string readStream)
+				  propertyNamesAsSymbols: true;
+				  mapClass: OrderedIdentityDictionary;
+				  next ].
+		  [ :string |
+			  (NeoJSONReader on: string readStream)
 				  listClass: OrderedCollection;
 				  mapClass: OrderedDictionary;
 				  next ].
@@ -99,4 +109,14 @@ JSONPathLibrariesTest >> testSameMatches [
 			| path |
 			path := expected key asJSONPath.
 			self readers do: [ :reader | self assert: (path pathsIn: (reader value: self json)) equals: expected value ] ]
+]
+
+{ #category : 'tests' }
+JSONPathLibrariesTest >> testSameObjects [
+	"An object is equal to the same one from another reader, whatever their classes are."
+
+	| objects |
+	objects := self readers collect: [ :reader | reader value: self json ].
+	objects doWithIndex: [ :object :index |
+		self assert: (('$[?@ == $[{1}]]' format: { (index - 1) }) asJSONPath nodesIn: objects) size equals: objects size ]
 ]

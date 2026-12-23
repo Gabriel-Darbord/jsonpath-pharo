@@ -84,18 +84,30 @@ JSONPathEditTest >> testDictionaryClasses [
 		OrderedDictionary.
 		SmallDictionary.
 		NeoJSONObject.
-		IdentityDictionary } do: [ :class |
+		IdentityDictionary.
+		OrderedIdentityDictionary } do: [ :class |
 			| object keys result |
-			keys := #( z y x w ).
+			keys := #( z y x w v u ).
 			object := class new.
 			keys doWithIndex: [ :key :index | object at: key put: index ].
 			result := JSONPathEdit new
 				          remove: '$[?@ == 2]';
 				          replace: '$[?@ == 3]' with: nil;
+				          remove: '$.v';
+				          replace: '$["u"]' with: 7;
 				          applyTo: object.
 			self assert: result class equals: class.
-			self assert: (keys collect: [ :key | result at: key ifAbsent: [ #none ] ]) equals: #( 1 none nil 4 ).
-			self assert: (keys collect: [ :key | object at: key ]) equals: #( 1 2 3 4 ) ]
+			self assert: result size equals: 4.
+			self assert: (keys collect: [ :key | result at: key ifAbsent: [ #none ] ]) equals: #( 1 none nil 4 none 7 ).
+			self assert: (keys collect: [ :key | object at: key ]) equals: #( 1 2 3 4 5 6 ).
+			self
+				should: [
+						JSONPathEdit new
+							remove: '$.z';
+							replace: '$.*' with: 2;
+							applyTo: object ]
+				raise: JSONPathEditConflict
+				withExceptionDo: [ :error | self assert: error paths equals: #( '$[''z'']' ) ] ]
 ]
 
 { #category : 'tests - several edits' }
@@ -112,6 +124,32 @@ JSONPathEditTest >> testDuplicatesAreChangedOnce [
 		to: '[6, 6]'.
 	self assert: count equals: 1.
 	self assert: [ :edit | edit remove: '$[0, 0]' ] changes: '[1, 2, 3]' to: '[2, 3]'
+]
+
+{ #category : 'tests - plan' }
+JSONPathEditTest >> testEachNewValueIsACopy [
+	"Changing what a plan gave, or the value it was made with, does not change the plan."
+
+	{
+		('$' -> [ :document | document ]).
+		('$[0]' -> [ :document | document first ]) } do: [ :each |
+			| expected given plan answers |
+			expected := self json: '{"a": ["x"]}'.
+			given := self json: '{"a": ["x"]}'.
+			plan := JSONPathEdit new
+				        replace: each key using: [ :node | given ];
+				        planFor: #( 1 ).
+			answers := {
+				           [ given ].
+				           [ each value value: plan result ].
+				           [ plan changes first newValue ].
+				           [ plan jsonPatch first at: 'value' ] }.
+			answers do: [ :answer |
+					| object |
+					object := answer value.
+					(object at: 'a') first at: 1 put: $y.
+					object at: 'b' put: 1 ].
+			answers allButFirstDo: [ :answer | self assert: answer value equals: expected ] ]
 ]
 
 { #category : 'tests - plan' }
@@ -323,6 +361,21 @@ JSONPathEditTest >> testPrinting [
 		equals: 'a JSONPathEditPlan(1 change)'
 ]
 
+{ #category : 'tests - several edits' }
+JSONPathEditTest >> testRedaction [
+	"The example of docs/edits.md. The member expired can be false, true, or not there."
+
+	self
+		assert: [ :edit |
+				edit
+					remove: '$.customers[?@.expired == true]';
+					replace: '$.customers[?@.expired != true].email' using: [ :node | '***@' , (node value copyAfter: $@) ];
+					replace: '$.note' with: nil ]
+		changes:
+		'{"customers": [{"email": "ann@example.org", "expired": false}, {"email": "bob@example.org", "expired": true}, {"email": "eve@example.com"}], "note": "call Ann"}'
+		to: '{"customers": [{"email": "***@example.org", "expired": false}, {"email": "***@example.com"}], "note": null}'
+]
+
 { #category : 'tests - one edit' }
 JSONPathEditTest >> testRemove [
 
@@ -403,6 +456,27 @@ JSONPathEditTest >> testReplaceWithNull [
 	self assert: [ :edit | edit replace: '$.a' with: nil ] changes: '{"a": 1, "b": 2}' to: '{"a": null, "b": 2}'.
 	self assert: [ :edit | edit replace: '$[0]' using: [ :node | nil ] ] changes: '[1, 2]' to: '[null, 2]'.
 	self assert: [ :edit | edit remove: '$[?@ == null]' ] changes: '[null, 2, null]' to: '[2]'
+]
+
+{ #category : 'tests - one edit' }
+JSONPathEditTest >> testReplaceWithTheKey [
+	"The key is a copy. Changing it in the edited document changes neither the expression, nor the plan, nor the original document."
+
+	| json |
+	json := self json: '{"email": "a", "Email": "b"}'.
+	#( '$.email' '$[?@ == "a"]' ) do: [ :expression |
+			| path keys plan |
+			path := expression asJSONPath.
+			keys := OrderedCollection new.
+			plan := JSONPathEdit new
+				        replace: path using: [ :node | keys add: node key ];
+				        planFor: json.
+			keys first at: 1 put: $E.
+			(plan result at: 'email') at: 1 put: $E.
+			self assert: (path valuesIn: json) equals: #( 'a' ).
+			self assert: (path removeIn: json) equals: (self json: '{"Email": "b"}').
+			self assert: plan result equals: (self json: '{"email": "email", "Email": "b"}').
+			self assert: (STONJSON toString: plan jsonPatch) equals: '[{"op":"replace","path":"/email","value":"email"}]' ]
 ]
 
 { #category : 'tests - one edit' }

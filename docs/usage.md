@@ -55,7 +55,7 @@ The value can come from any parser, or from your own code. The library looks at 
 
 | JSON | Pharo |
 |---|---|
-| Object | A dictionary: `Dictionary`, `OrderedDictionary`, `NeoJSONObject`... Its keys are strings or symbols. |
+| Object | A dictionary: `Dictionary`, `OrderedDictionary`, `NeoJSONObject`... Its keys are strings or symbols. They must be symbols in a dictionary that compares them by identity, such as `IdentityDictionary`. |
 | Array | A sequenceable collection: `Array`, `OrderedCollection`... |
 | String | A string or a symbol |
 | Number | Any number |

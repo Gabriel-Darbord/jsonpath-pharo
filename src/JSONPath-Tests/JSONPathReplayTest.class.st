@@ -23,7 +23,7 @@ JSONPathReplayTest >> testEdit [
 	| results |
 	results := self resultsOf:
 		           '[{"id": "one", "document": {"a": [1, 2, 3]}, "rules": [{"op": "remove", "path": "$.a[0]"}, {"op": "replace", "path": "$.a[1]", "value": null}, {"op": "replace", "path": "$.a[2]"}]}]'.
-	self assert: (results collect: [ :result | result at: 'reader' ]) equals: #( 'default' 'ordered' ).
+	self assert: (results collect: [ :result | result at: 'reader' ]) equals: #( 'default' 'ordered' 'symbols' ).
 	results do: [ :result |
 			self assert: (result at: 'outcome') equals: 'result'.
 			self assert: (result at: 'original').

@@ -11,7 +11,7 @@ I am what a JSONPathEdit does to one document, worked out but not done yet.
 
 I am made for the document as it was then, and for no other. The expressions and the blocks of the edit are not evaluated again, and I kept a copy of each object and array I have to change. So changing one of these in place later does not change what I answer.
 
-I answer a new document each time. It shares with the original one the values that no change touches. When nothing changes, it is the original one.
+I answer a new document each time, with a new copy of each new value. It shares with the original one the values that no change touches. When nothing changes, it is the original one.
 "
 Class {
 	#name : 'JSONPathEditPlan',

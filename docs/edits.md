@@ -10,13 +10,13 @@ This example removes the expired customers, hides the emails of the others, and 
 
 ```smalltalk
 json := STONJSON fromString: '{"customers": [
-	{"name": "Ann", "email": "ann@example.org"},
+	{"name": "Ann", "email": "ann@example.org", "expired": false},
 	{"name": "Bob", "email": "bob@example.org", "expired": true},
 	{"name": "Eve", "email": "eve@example.com"}], "note": "call Ann"}'.
 
 edit := JSONPathEdit new
 	remove: '$.customers[?@.expired == true]';
-	replace: '$.customers[?!@.expired].email' using: [ :node | '***@' , (node value copyAfter: $@) ];
+	replace: '$.customers[?@.expired != true].email' using: [ :node | '***@' , (node value copyAfter: $@) ];
 	replace: '$.note' with: nil;
 	yourself.
 
@@ -26,11 +26,13 @@ plan changes collect: [ :change | change path ].
 "#('$[''customers''][1]' '$[''customers''][0][''email'']' '$[''customers''][2][''email'']' '$[''note'']')"
 
 STONJSON toString: plan result.
-"{""customers"":[{""name"":""Ann"",""email"":""***@example.org""},{""name"":""Eve"",""email"":""***@example.com""}],""note"":null}"
+"{""customers"":[{""name"":""Ann"",""email"":""***@example.org"",""expired"":false},{""name"":""Eve"",""email"":""***@example.com""}],""note"":null}"
 
 STONJSON toString: plan jsonPatch.
 "the same changes, for another program"
 ```
+
+The two filters are the exact opposite of each other. `?!@.expired` would not be: it asks whether the member is missing, so it leaves out a customer with `"expired": false`.
 
 `json` is still the original document. A `Dictionary` can write its members in another order than here.
 
@@ -77,9 +79,9 @@ An edit works completely or not at all. When there is a conflict, or when a bloc
 ## What your blocks and values must respect
 
 - A block gets the node, with its `value` and its `path`. It must answer a JSON value, and must not change the document.
-- `replace:with:` puts a separate copy of an object or array at each match. A block that answers the same collection several times puts this same one at each place. STONJSON then refuses to write the document.
+- The new values are copied, with the objects, arrays and strings in them. Each place, each `result`, each `newValue` and each `jsonPatch` gets its own copy. So you can change one of them, or the value you gave, and the plan stays the same. A block that puts the old value inside a new one copies this old value.
 - **The result shares with the original the values that no change touches.** Copying them would cost time and memory. So do not change one of the documents in place if you still need the other. An edit without any change answers the original document itself.
-- **A plan is for the document as it was when you asked for the plan.** Its `result` and its `jsonPatch` evaluate no expression and no block again. The plan keeps a copy of each object and array that holds a change, so a later change in one of these does nothing to it. It does not copy the values that it shares. Do not change these while you use the plan, and do not use the plan for another document.
+- **A plan is for the document as it was when you asked for the plan.** Its `result` and its `jsonPatch` evaluate no expression and no block again. The plan keeps a copy of each object and array that holds a change, so a later change in one of these does nothing to it. It does not copy the values that it shares. These are also in the `oldValue` of its changes. Do not change them while you use the plan, and do not use the plan for another document.
 
 ## The classes of the collections
 
