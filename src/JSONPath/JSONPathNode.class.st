@@ -26,6 +26,29 @@ Class {
 	#tag : 'Core'
 }
 
+{ #category : 'editing' }
+JSONPathNode class >> editableCopyOf: aCollection [
+	"Answer a copy of an object or array that can hold any value at each place, with names that nothing else holds. An Array and an OrderedCollection keep their class. Another array becomes an Array: an Interval or a ByteArray cannot hold a string, and a SortedCollection would move it."
+
+	(self isObject: aCollection) ifTrue: [ ^ self editableCopyOfObject: aCollection ].
+	^ ({
+		   Array.
+		   OrderedCollection } includes: aCollection class)
+		  ifTrue: [ aCollection copy ]
+		  ifFalse: [ Array withAll: aCollection ]
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> editableCopyOfObject: aDictionary [
+	"A copy of a dictionary holds the same names. Changing a name in place would then break both."
+
+	| copy |
+	copy := aDictionary copy.
+	copy removeAll.
+	aDictionary keysAndValuesDo: [ :key :member | copy at: (self separateName: key of: aDictionary) put: member ].
+	^ copy
+]
+
 { #category : 'testing' }
 JSONPathNode class >> isArray: aValue [
 
@@ -49,6 +72,46 @@ JSONPathNode class >> isStructured: aValue [
 JSONPathNode class >> root: aValue [
 
 	^ self value: aValue parent: nil key: nil
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> separateCopyOf: aValue [
+	"Answer the same JSON value, in objects, arrays and strings that nothing else holds."
+
+	| copy pending |
+	copy := self separateShallowCopyOf: aValue.
+	(self isStructured: copy) ifFalse: [ ^ copy ].
+	pending := OrderedCollection with: copy.
+	[ pending isEmpty ] whileFalse: [
+			| each |
+			each := pending removeLast.
+			each keysAndValuesDo: [ :key :child |
+					child isCollection ifTrue: [
+							| childCopy |
+							childCopy := self separateShallowCopyOf: child.
+							each at: key put: childCopy.
+							(self isStructured: childCopy) ifTrue: [ pending addLast: childCopy ] ] ] ].
+	^ copy
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> separateName: aName of: aDictionary [
+	"Answer a copy of the name of a member. A symbol is its own copy, and cannot change. A string stays the same one in a dictionary that compares its keys by identity: the copy would be another member."
+
+	| copy |
+	copy := aName copy.
+	^ (copy == aName or: [ aDictionary includesKey: copy ])
+		  ifTrue: [ copy ]
+		  ifFalse: [ aName ]
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> separateShallowCopyOf: aValue [
+
+	(self isStructured: aValue) ifTrue: [ ^ self editableCopyOf: aValue ].
+	^ aValue isString
+		  ifTrue: [ aValue copy ]
+		  ifFalse: [ aValue ]
 ]
 
 { #category : 'instance creation' }
@@ -118,12 +181,42 @@ JSONPathNode >> isStructured [
 	^ self class isStructured: value
 ]
 
+{ #category : 'private' }
+JSONPathNode >> keepKey [
+	"Copy my name, as the document holds it and can change it. Answer my key, which must not leave the library: key answers a copy."
+
+	parent isObject ifTrue: [ key := self class separateName: key of: parent value ].
+	^ key
+]
+
+{ #category : 'accessing' }
+JSONPathNode >> key [
+	"Answer my place in my parent: a member name, or an index counted from 0. The root has none. A name is a new string, as the document or the expression holds the other one."
+
+	^ key isString
+		  ifTrue: [ key asString copy ]
+		  ifFalse: [ key ]
+]
+
 { #category : 'accessing' }
 JSONPathNode >> memberAt: aName ifPresent: aBlock [
 	"A member set to null is present, with nil as its value."
 
 	self isObject ifFalse: [ ^ self ].
 	value at: aName ifPresent: [ :member | aBlock value: (self childValue: member key: aName) ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> nodesBelowRoot [
+	"Answer the nodes on the way from the root to me, without the root."
+
+	| nodes node |
+	nodes := OrderedCollection new.
+	node := self.
+	[ node isRoot ] whileFalse: [
+			nodes addLast: node.
+			node := node parent ].
+	^ nodes reversed
 ]
 
 { #category : 'private' }
@@ -137,6 +230,24 @@ JSONPathNode >> path [
 	"Answer the normalized path of RFC 9535, section 2.7."
 
 	^ String streamContents: [ :stream | self writePathOn: stream ]
+]
+
+{ #category : 'accessing' }
+JSONPathNode >> pointer [
+	"Answer the JSON Pointer of RFC 6901: '/books/0/title'. It is empty for the root."
+
+	^ String streamContents: [ :stream |
+			  self nodesBelowRoot do: [ :each |
+					  stream
+						  nextPut: $/;
+						  nextPutAll: each pointerToken ] ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> pointerToken [
+	"RFC 6901, section 3: a slash separates the keys, so one in a name is written ~1, and the tilde ~0. The order matters, as ~1 has a tilde."
+
+	^ (key asString copyReplaceAll: '~' with: '~0') copyReplaceAll: '/' with: '~1'
 ]
 
 { #category : 'printing' }
@@ -220,12 +331,6 @@ JSONPathNode >> writeNameCharacter: aCharacter on: aStream [
 { #category : 'writing' }
 JSONPathNode >> writePathOn: aStream [
 
-	| nodes node |
-	nodes := OrderedCollection new.
-	node := self.
-	[ node isRoot ] whileFalse: [
-			nodes addLast: node.
-			node := node parent ].
 	aStream nextPut: $$.
-	nodes reverseDo: [ :each | each writeKeyOn: aStream ]
+	self nodesBelowRoot do: [ :each | each writeKeyOn: aStream ]
 ]

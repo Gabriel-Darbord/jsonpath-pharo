@@ -9,5 +9,9 @@ SmalltalkCISpec {
   ],
   #testing : {
     #packages : [ 'JSONPath-Tests' ]
+  },
+  #postTesting : SCICustomScript {
+    #path : 'replay/run.st',
+    #platforms : [ #pharo ]
   }
 }

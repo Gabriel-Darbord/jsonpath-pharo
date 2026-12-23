@@ -23,6 +23,8 @@ JSONPathBenchmarkTest >> testMatches [
 	self
 		assertCollection: rows
 		includesAll:
-		#( '| `$.items[*].price` | 100 ' '| `$..*` | 952 ' '| Arrays, `$..*` | 100 ' '| Objects, `$..a` | 100 '
-		   '| Two equal objects, `$[?@ == $[0]]` | 2 ' )
+			#( '| `$.items[*].price` | 100 ' '| `$..*` | 952 ' '| Arrays, `$..*` | 100 ' '| Objects, `$..a` | 100 '
+			   '| Two equal objects, `$[?@ == $[0]]` | 2 ' '| Remove `$.items[::2]` | 50 ' '| Replace `$.items[*].price` | 100 '
+			   '| Write the removal of `$.items[::2]` as JSON Patch | 50 ' '| Refuse to remove `$..*` | 0 '
+			   '| Remove `$..[?@ == "end"]` | 1 ' )
 ]

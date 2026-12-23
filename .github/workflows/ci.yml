@@ -31,12 +31,28 @@ jobs:
       - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
+      # One version also makes the edits of replay/, which programs in Python
+      # then check. .smalltalk.ston runs replay/run.st after the tests.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.smalltalk == 'Pharo64-14'
+        with:
+          python-version: '3.13'
+      - name: Choose the edits to replay
+        if: matrix.smalltalk == 'Pharo64-14'
+        run: |
+          pip install --require-hashes -r replay/requirements.txt
+          python replay/replay.py generate "$RUNNER_TEMP/cases.json"
+          echo "JSONPATH_REPLAY_CASES=$RUNNER_TEMP/cases.json" >> "$GITHUB_ENV"
+          echo "JSONPATH_REPLAY_RESULTS=$RUNNER_TEMP/results.jsonl" >> "$GITHUB_ENV"
       # Metacello loads NeoJSON from GitHub, under its rate limit.
       - run: smalltalkci -s ${{ matrix.smalltalk }}
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 15
+      - name: Replay the edits
+        if: matrix.smalltalk == 'Pharo64-14'
+        run: python replay/replay.py check "$JSONPATH_REPLAY_CASES" "$JSONPATH_REPLAY_RESULTS"
 
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it checks. A skipped matrix job

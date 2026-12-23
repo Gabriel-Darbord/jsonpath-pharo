@@ -17,6 +17,11 @@ A match is a JSONPathNode, which knows its value and its path. I give all the ma
 	titles firstValueIn: json ifNone: [ 'no title' ]. ""'Emma'""
 	titles hasMatchIn: json. ""true""
 
+I can also answer an edited document, and leave the original one as it is. For several changes at once, or to see them first, use a JSONPathEdit:
+
+	'$.books[?@.title == null]' asJSONPath removeIn: json.
+	'$.books[*].price' asJSONPath replaceIn: json using: [ :node | node value * 2 ].
+
 The value to evaluate me on is what a JSON parser gives: dictionaries for objects, sequenceable collections for arrays, and strings, numbers, booleans and nil.
 
 Parsing signals JSONPathInvalidExpression for an expression that RFC 9535 does not allow. Evaluating signals nothing: an expression that does not fit the value has no match.
@@ -45,6 +50,13 @@ JSONPath class >> expression: aString query: aQuery [
 JSONPath class >> parse: aString [
 
 	^ self expression: aString query: (JSONPathParser on: aString) parse
+]
+
+{ #category : 'converting' }
+JSONPath >> asJSONPath [
+	"A JSONPathEdit takes an expression or its string."
+
+	^ self
 ]
 
 { #category : 'accessing' }
@@ -119,6 +131,33 @@ JSONPath >> printOn: aStream [
 		nextPut: $(;
 		nextPutAll: expression;
 		nextPut: $)
+]
+
+{ #category : 'editing' }
+JSONPath >> removeIn: aValue [
+	"Answer the document without my matches. See JSONPathEdit>>#remove:."
+
+	^ JSONPathEdit new
+		  remove: self;
+		  applyTo: aValue
+]
+
+{ #category : 'editing' }
+JSONPath >> replaceIn: aValue using: aBlock [
+	"Answer the document with each of my matches replaced by what the block answers for its node. See JSONPathEdit>>#replace:using:."
+
+	^ JSONPathEdit new
+		  replace: self using: aBlock;
+		  applyTo: aValue
+]
+
+{ #category : 'editing' }
+JSONPath >> replaceIn: aValue with: aNewValue [
+	"Answer the document with each of my matches replaced by the new value. See JSONPathEdit>>#replace:with:."
+
+	^ JSONPathEdit new
+		  replace: self with: aNewValue;
+		  applyTo: aValue
 ]
 
 { #category : 'evaluating' }
