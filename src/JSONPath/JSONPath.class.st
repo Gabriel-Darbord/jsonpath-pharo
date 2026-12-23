@@ -47,6 +47,13 @@ JSONPath class >> parse: aString [
 	^ self expression: aString query: (JSONPathParser on: aString) parse
 ]
 
+{ #category : 'converting' }
+JSONPath >> asJSONPath [
+	"A JSONPathEdit takes an expression or its string."
+
+	^ self
+]
+
 { #category : 'accessing' }
 JSONPath >> expression [
 
@@ -119,6 +126,33 @@ JSONPath >> printOn: aStream [
 		nextPut: $(;
 		nextPutAll: expression;
 		nextPut: $)
+]
+
+{ #category : 'editing' }
+JSONPath >> removeIn: aValue [
+	"Answer the document without my matches. See JSONPathEdit>>#remove:."
+
+	^ JSONPathEdit new
+		  remove: self;
+		  applyTo: aValue
+]
+
+{ #category : 'editing' }
+JSONPath >> replaceIn: aValue using: aBlock [
+	"Answer the document with each of my matches replaced by what the block answers for its node. See JSONPathEdit>>#replace:using:."
+
+	^ JSONPathEdit new
+		  replace: self using: aBlock;
+		  applyTo: aValue
+]
+
+{ #category : 'editing' }
+JSONPath >> replaceIn: aValue with: aNewValue [
+	"Answer the document with each of my matches replaced by the new value. See JSONPathEdit>>#replace:with:."
+
+	^ JSONPathEdit new
+		  replace: self with: aNewValue;
+		  applyTo: aValue
 ]
 
 { #category : 'evaluating' }

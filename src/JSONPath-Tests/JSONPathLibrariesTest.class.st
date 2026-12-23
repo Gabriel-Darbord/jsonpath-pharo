@@ -53,6 +53,34 @@ JSONPathLibrariesTest >> testNumbers [
 ]
 
 { #category : 'tests' }
+JSONPathLibrariesTest >> testSameEdits [
+	"The text of the patch is the same, but for the order of the members in a Dictionary."
+
+	| edit |
+	edit := JSONPathEdit new
+		        replace: '$..title' using: [ :node | node value size ];
+		        remove: '$..book[?@.tags]';
+		        yourself.
+	self readers do: [ :reader | self should: [ edit applyTo: (reader value: self json) ] raise: JSONPathEditConflict ].
+	edit := JSONPathEdit new
+		        replace: '$..title' using: [ :node | node value size ];
+		        remove: '$..["isbn", "", "tags"]';
+		        yourself.
+	self readers do: [ :reader |
+			| json plan |
+			json := reader value: self json.
+			plan := edit planFor: json.
+			self assert: (STONJSON fromString: (NeoJSONWriter toString: plan result)) equals: (STONJSON fromString: '{"store": {"book": [
+				{"title": 4, "price": 8}, {"title": 7, "price": 12.5}, {"title": 7, "price": 1e1, "sold": true}]}}').
+			self
+				assertCollection: (plan jsonPatch collect: [ :each | each at: 'path' ])
+				hasSameElements:
+				#( '/store/book/2/title' '/store/book/2/' '/store/book/1/title' '/store/book/1/isbn' '/store/book/0/title'
+				   '/store/book/0/tags' ).
+			self assert: json equals: (reader value: self json) ]
+]
+
+{ #category : 'tests' }
 JSONPathLibrariesTest >> testSameMatches [
 
 	{

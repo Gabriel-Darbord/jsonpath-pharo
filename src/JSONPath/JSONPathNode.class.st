@@ -26,6 +26,18 @@ Class {
 	#tag : 'Core'
 }
 
+{ #category : 'editing' }
+JSONPathNode class >> editableCopyOf: aCollection [
+	"Answer a copy of an object or array that can hold any value at each place. An Array and an OrderedCollection keep their class. Another array becomes an Array: an Interval or a ByteArray cannot hold a string, and a SortedCollection would move it."
+
+	^ ((self isObject: aCollection) or: [
+			   {
+				   Array.
+				   OrderedCollection } includes: aCollection class ])
+		  ifTrue: [ aCollection copy ]
+		  ifFalse: [ Array withAll: aCollection ]
+]
+
 { #category : 'testing' }
 JSONPathNode class >> isArray: aValue [
 
@@ -119,11 +131,31 @@ JSONPathNode >> isStructured [
 ]
 
 { #category : 'accessing' }
+JSONPathNode >> key [
+	"Answer my place in my parent: a member name, or an index counted from 0. The root has none."
+
+	^ key
+]
+
+{ #category : 'accessing' }
 JSONPathNode >> memberAt: aName ifPresent: aBlock [
 	"A member set to null is present, with nil as its value."
 
 	self isObject ifFalse: [ ^ self ].
 	value at: aName ifPresent: [ :member | aBlock value: (self childValue: member key: aName) ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> nodesBelowRoot [
+	"Answer the nodes on the way from the root to me, without the root."
+
+	| nodes node |
+	nodes := OrderedCollection new.
+	node := self.
+	[ node isRoot ] whileFalse: [
+			nodes addLast: node.
+			node := node parent ].
+	^ nodes reversed
 ]
 
 { #category : 'private' }
@@ -137,6 +169,24 @@ JSONPathNode >> path [
 	"Answer the normalized path of RFC 9535, section 2.7."
 
 	^ String streamContents: [ :stream | self writePathOn: stream ]
+]
+
+{ #category : 'accessing' }
+JSONPathNode >> pointer [
+	"Answer the JSON Pointer of RFC 6901: '/books/0/title'. It is empty for the root."
+
+	^ String streamContents: [ :stream |
+			  self nodesBelowRoot do: [ :each |
+					  stream
+						  nextPut: $/;
+						  nextPutAll: each pointerToken ] ]
+]
+
+{ #category : 'private' }
+JSONPathNode >> pointerToken [
+	"RFC 6901, section 3: a slash separates the keys, so one in a name is written ~1, and the tilde ~0. The order matters, as ~1 has a tilde."
+
+	^ (key asString copyReplaceAll: '~' with: '~0') copyReplaceAll: '/' with: '~1'
 ]
 
 { #category : 'printing' }
@@ -220,12 +270,6 @@ JSONPathNode >> writeNameCharacter: aCharacter on: aStream [
 { #category : 'writing' }
 JSONPathNode >> writePathOn: aStream [
 
-	| nodes node |
-	nodes := OrderedCollection new.
-	node := self.
-	[ node isRoot ] whileFalse: [
-			nodes addLast: node.
-			node := node parent ].
 	aStream nextPut: $$.
-	nodes reverseDo: [ :each | each writeKeyOn: aStream ]
+	self nodesBelowRoot do: [ :each | each writeKeyOn: aStream ]
 ]

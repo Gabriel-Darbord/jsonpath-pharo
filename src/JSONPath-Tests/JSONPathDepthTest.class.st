@@ -10,6 +10,15 @@ Class {
 }
 
 { #category : 'running' }
+JSONPathDepthTest >> bottomOf: anObject [
+
+	| value |
+	value := anObject.
+	[ value isDictionary ] whileTrue: [ value := value at: 'a' ].
+	^ value
+]
+
+{ #category : 'running' }
 JSONPathDepthTest >> depth [
 
 	^ 100000
@@ -58,6 +67,43 @@ JSONPathDepthTest >> testDescendants [
 	found := '$..[?@ == "the end"]' asJSONPath nodesIn: self nestedObject.
 	self assert: found size equals: 1.
 	self assert: found first path size equals: self depth * '[''a'']' size + 1
+]
+
+{ #category : 'tests' }
+JSONPathDepthTest >> testEdit [
+	"One change at the bottom. The original document is the same after it."
+
+	| object plan |
+	object := self nestedObject.
+	plan := JSONPathEdit new
+		        replace: '$..[?@ == "the end"]' with: 'changed';
+		        planFor: object.
+	self assert: (self bottomOf: plan result) equals: 'changed'.
+	self assert: (self bottomOf: object) equals: 'the end'.
+	self assert: (plan jsonPatch first at: 'path') size equals: self depth * '/a' size
+]
+
+{ #category : 'tests' }
+JSONPathDepthTest >> testEditArray [
+	"The deepest array holds another one, which is empty."
+
+	| array result depth |
+	array := self nestedArray.
+	result := '$..[?count(@[*]) == 0]' asJSONPath removeIn: array.
+	depth := 0.
+	[ result isEmpty ] whileFalse: [
+			result := result first.
+			depth := depth + 1 ].
+	self assert: depth equals: self depth - 1
+]
+
+{ #category : 'tests' }
+JSONPathDepthTest >> testEditInConflict [
+	"Every level is inside the one before."
+
+	self should: [ '$..*' asJSONPath removeIn: self nestedArray ] raise: JSONPathEditConflict withExceptionDo: [ :error |
+			self assert: error nodes size equals: self depth.
+			self assert: (error messageText includesSubstring: '$[0], $[0][0], ') ]
 ]
 
 { #category : 'tests' }
