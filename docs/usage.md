@@ -47,6 +47,8 @@ Some rules to know:
 - **Two matches can have equal values.** They stay two matches. The same value can also match twice, for example with `$.books[0, 0]`.
 - **A path is an expression.** It is the normalized path of RFC 9535. Evaluated on the same JSON, it selects the same value and nothing else.
 
+To replace or remove the matches, see [Edit the matches](edits.md).
+
 ## The JSON
 
 The value can come from any parser, or from your own code. The library looks at what the objects are:
@@ -85,4 +87,4 @@ An expression that RFC 9535 does not allow signals `JSONPathInvalidExpression`. 
 
 Its message is `Expected a selector, at position 11 of '$.books[0,]'`.
 
-All errors in an expression are found when it is parsed. This includes a function with a wrong argument. A valid expression can then be evaluated on any JSON without an error.
+All errors in an expression are found when it is parsed. This includes a function with a wrong argument. A valid expression can then be evaluated on any JSON without an error. [Editing](edits.md) has errors of its own.

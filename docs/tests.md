@@ -25,6 +25,12 @@ suite.                          "how many cases passed and failed"
 suite casesWithOutcome: #failed.
 ```
 
+`JSONPathEditComplianceTest` replaces and removes the matches of each case, and compares with what the paths of the suite say.
+
+## The replay of edits
+
+The folder [`replay`](../replay/README.md) checks the edits with programs in Python that share no code with the library. They apply the JSON Patch of each edit, for the compliance suite and for random edits, and compare with the result in Pharo.
+
 ## Benchmarks
 
 ```smalltalk
@@ -35,6 +41,6 @@ This answers the table of [the page about performance](performance.md), measured
 
 ## Continuous integration
 
-GitHub Actions runs the tests, with the compliance suite, on every pull request and on every push to `main`. The versions of Pharo that are released run in `ci.yml`. A failure there blocks the merge. The version in development runs in `optional.yml`. It can break because Pharo changed, so a failure there blocks nothing.
+GitHub Actions runs the tests, with the compliance suite, on every pull request and on every push to `main`. The versions of Pharo that are released run in `ci.yml`. The one for Pharo 14 also runs the replay of edits. A failure there blocks the merge. The version in development runs in `optional.yml`. It can break because Pharo changed, so a failure there blocks nothing.
 
 A change that touches only the documentation does not run the tests.
