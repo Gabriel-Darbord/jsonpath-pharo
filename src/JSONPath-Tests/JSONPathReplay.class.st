@@ -33,7 +33,7 @@ JSONPathReplay class >> runFromEnvironment [
 	"Do nothing when JSONPATH_REPLAY_CASES does not name a file."
 
 	| variables |
-	variables := OSPlatform current environment.
+	variables := OSEnvironment current.
 	variables at: 'JSONPATH_REPLAY_CASES' ifPresent: [ :cases | self run: cases to: (variables at: 'JSONPATH_REPLAY_RESULTS') ]
 ]
 
