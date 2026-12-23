@@ -17,6 +17,11 @@ A match is a JSONPathNode, which knows its value and its path. I give all the ma
 	titles firstValueIn: json ifNone: [ 'no title' ]. ""'Emma'""
 	titles hasMatchIn: json. ""true""
 
+I can also answer an edited document, and leave the original one as it is. For several changes at once, or to see them first, use a JSONPathEdit:
+
+	'$.books[?@.title == null]' asJSONPath removeIn: json.
+	'$.books[*].price' asJSONPath replaceIn: json using: [ :node | node value * 2 ].
+
 The value to evaluate me on is what a JSON parser gives: dictionaries for objects, sequenceable collections for arrays, and strings, numbers, booleans and nil.
 
 Parsing signals JSONPathInvalidExpression for an expression that RFC 9535 does not allow. Evaluating signals nothing: an expression that does not fit the value has no match.

@@ -1,0 +1,5 @@
+# The program that applies the patches.
+jsonpatch==1.33
+jsonpointer==3.0.0
+# The program that finds the matches of the random edits.
+jsonpath-rfc9535==2.0.2

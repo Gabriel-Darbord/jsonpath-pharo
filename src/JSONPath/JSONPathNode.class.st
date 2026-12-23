@@ -63,6 +63,22 @@ JSONPathNode class >> root: aValue [
 	^ self value: aValue parent: nil key: nil
 ]
 
+{ #category : 'editing' }
+JSONPathNode class >> separateCopyOf: aValue [
+	"Answer the same JSON value, in objects and arrays that nothing else holds."
+
+	| copy pending |
+	(self isStructured: aValue) ifFalse: [ ^ aValue ].
+	copy := self editableCopyOf: aValue.
+	pending := OrderedCollection with: copy.
+	[ pending isEmpty ] whileFalse: [
+			| each |
+			each := pending removeLast.
+			each keysAndValuesDo: [ :key :child |
+				(self isStructured: child) ifTrue: [ each at: key put: (pending addLast: (self editableCopyOf: child)) ] ] ].
+	^ copy
+]
+
 { #category : 'instance creation' }
 JSONPathNode class >> value: aValue parent: aNode key: aNameOrIndex [
 

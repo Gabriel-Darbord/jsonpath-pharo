@@ -28,9 +28,22 @@ JSONPathComplianceCase class >> fromJSON: aDictionary [
 ]
 
 { #category : 'accessing' }
+JSONPathComplianceCase >> acceptedPaths [
+	"Answer each list of paths that the suite accepts."
+
+	^ acceptedResults collect: [ :result | result second ]
+]
+
+{ #category : 'accessing' }
 JSONPathComplianceCase >> detail [
 
 	^ detail
+]
+
+{ #category : 'accessing' }
+JSONPathComplianceCase >> document [
+
+	^ document
 ]
 
 { #category : 'running' }

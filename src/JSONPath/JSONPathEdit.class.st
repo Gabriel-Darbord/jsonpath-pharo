@@ -69,7 +69,7 @@ JSONPathEdit >> replace: aPathOrString using: aBlock [
 
 { #category : 'adding' }
 JSONPathEdit >> replace: aPathOrString with: aValue [
-	"Replace each match with a JSON value. All the matches get this same object, without a copy."
+	"Replace each match with a JSON value. Each match gets its own copy of an object or array: STONJSON does not write a document that holds the same collection twice."
 
-	self replace: aPathOrString using: [ :node | aValue ]
+	self replace: aPathOrString using: [ :node | JSONPathNode separateCopyOf: aValue ]
 ]

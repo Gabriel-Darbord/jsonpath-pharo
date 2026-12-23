@@ -1,9 +1,9 @@
 "
-I measure how long expressions take on a large document and on a deeply nested one.
+I measure how long expressions and edits take on a large document and on a deeply nested one.
 
 	JSONPathBenchmark new run
 
-answers a table in Markdown, the one of docs/performance.md. It takes about a minute. Each expression is parsed and evaluated several times, and its time is the shortest one, in milliseconds.
+answers a table in Markdown, the one of docs/performance.md. It takes a few minutes. Each expression is parsed and evaluated several times, and its time is the shortest one, in milliseconds.
 
 The documents are made by a program and always the same. The large one is like this, with as many items as my size:
 
@@ -83,6 +83,28 @@ JSONPathBenchmark >> largeDocument [
 ]
 
 { #category : 'measuring' }
+JSONPathBenchmark >> measure: aLabel editing: aValue with: anEdit [
+
+	self measure: aLabel with: [
+			| plan |
+			plan := anEdit planFor: aValue.
+			plan result.
+			plan changes size ]
+]
+
+{ #category : 'measuring' }
+JSONPathBenchmark >> measure: aLabel refusing: aValue with: anEdit [
+	"The edit changes nothing, so its number of changes is 0."
+
+	self measure: aLabel with: [
+			[
+				anEdit planFor: aValue.
+				self error: 'The edit has no conflict' ]
+				on: JSONPathEditConflict
+				do: [ 0 ] ]
+]
+
+{ #category : 'measuring' }
 JSONPathBenchmark >> measure: aLabel with: aBlock [
 	"The block answers how many matches there are."
 
@@ -109,7 +131,11 @@ JSONPathBenchmark >> run [
 			  self writeTitle: 'Deep documents' unit: 'Matches'.
 			  self runDeep.
 			  self writeTitle: 'Small documents' unit: 'Times'.
-			  self runSmall ]
+			  self runSmall.
+			  self writeTitle: 'Edits of the large document' unit: 'Changes'.
+			  self runLargeEdits.
+			  self writeTitle: 'Edits of a deep document' unit: 'Changes'.
+			  self runDeepEdits ]
 ]
 
 { #category : 'running' }
@@ -129,6 +155,15 @@ JSONPathBenchmark >> runDeep [
 ]
 
 { #category : 'running' }
+JSONPathBenchmark >> runDeepEdits [
+
+	| object |
+	object := self deepObject.
+	self measure: 'Remove `$..[?@ == "end"]`' editing: object with: (JSONPathEdit new remove: '$..[?@ == "end"]').
+	self measure: 'Refuse to remove `$..a`' refusing: object with: (JSONPathEdit new remove: '$..a')
+]
+
+{ #category : 'running' }
 JSONPathBenchmark >> runLarge [
 
 	| document |
@@ -145,6 +180,19 @@ JSONPathBenchmark >> runLarge [
 	self measure: '`$..price`, first match only' with: [
 			'$..price' asJSONPath firstValueIn: document ifNone: [ nil ].
 			1 ]
+]
+
+{ #category : 'running' }
+JSONPathBenchmark >> runLargeEdits [
+
+	| document plan |
+	document := self largeDocument.
+	#( '$.items[-1]' '$.items[::2]' '$.items[*].price' ) do: [ :expression |
+		self measure: ('Remove `{1}`' format: { expression }) editing: document with: (JSONPathEdit new remove: expression) ].
+	self measure: 'Replace `$.items[*].price`' editing: document with: (JSONPathEdit new replace: '$.items[*].price' with: 0).
+	plan := (JSONPathEdit new remove: '$.items[::2]') planFor: document.
+	self measure: 'Write the removal of `$.items[::2]` as JSON Patch' with: [ plan jsonPatch size ].
+	self measure: 'Refuse to remove `$..*`' refusing: document with: (JSONPathEdit new remove: '$..*')
 ]
 
 { #category : 'running' }

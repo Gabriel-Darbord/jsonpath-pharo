@@ -372,6 +372,21 @@ JSONPathEditTest >> testReplaceWithABlockIsAValue [
 ]
 
 { #category : 'tests - one edit' }
+JSONPathEditTest >> testReplaceWithACollection [
+	"Each match gets its own copy."
+
+	| value result |
+	value := self json: '{"b": [[1], {}, "x"]}'.
+	result := '$[*]' asJSONPath replaceIn: #( 1 2 ) with: value.
+	self assert: result equals: {
+			value.
+			value }.
+	(result first at: 'b') first at: 1 put: 0.
+	self assert: result second equals: value.
+	self assert: (STONJSON toString: result) equals: '[{"b":[[0],{},"x"]},{"b":[[1],{},"x"]}]'
+]
+
+{ #category : 'tests - one edit' }
 JSONPathEditTest >> testReplaceWithAValue [
 
 	self
