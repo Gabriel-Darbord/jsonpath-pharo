@@ -79,7 +79,7 @@ JSONPathEditLocation >> editedContentsIn: aDictionary [
 	"Answer a new object or array, with the values of my children. The removed ones are taken out all at once: taken out of an array one by one, each would move the rest of it."
 
 	| edited nothing |
-	edited := contents copy.
+	edited := JSONPathNode editableCopyOf: contents.
 	self childrenAndPlacesDo: [ :child :place | edited at: place put: (child resultIn: aDictionary) ].
 	(children anySatisfy: [ :child | child isRemoved ]) ifFalse: [ ^ edited ].
 	nothing := JSONPathNothing uniqueInstance.

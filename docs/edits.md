@@ -79,13 +79,13 @@ An edit works completely or not at all. When there is a conflict, or when a bloc
 ## What your blocks and values must respect
 
 - A block gets the node, with its `value` and its `path`. It must answer a JSON value, and must not change the document.
-- The new values are copied, with the objects, arrays and strings in them. Each place, each `result`, each `newValue` and each `jsonPatch` gets its own copy. So you can change one of them, or the value you gave, and the plan stays the same. A block that puts the old value inside a new one copies this old value.
-- **The result shares with the original the values that no change touches.** Copying them would cost time and memory. So do not change one of the documents in place if you still need the other. An edit without any change answers the original document itself.
-- **A plan is for the document as it was when you asked for the plan.** Its `result` and its `jsonPatch` evaluate no expression and no block again. The plan keeps a copy of each object and array that holds a change, so a later change in one of these does nothing to it. It does not copy the values that it shares. These are also in the `oldValue` of its changes. Do not change them while you use the plan, and do not use the plan for another document.
+- The new values are copied, with the objects, arrays and strings in them, and the names of their members. Each place, each `result`, each `newValue` and each `jsonPatch` gets its own copy. So you can change one of them, or the value you gave, and the plan stays the same. A block that puts the old value inside a new one copies this old value.
+- **The result shares with the original the values that no change touches.** The objects and arrays that hold a change are new, and so are the names of their members. Copying the rest would cost time and memory. So do not change one of the documents in place if you still need the other. An edit without any change answers the original document itself.
+- **A plan is for the document as it was when you asked for the plan.** Its `result` and its `jsonPatch` evaluate no expression and no block again. The plan keeps a copy of each object and array that holds a change, with its own names, so a later change in one of these does nothing to it. It does not copy the values that it shares. These are also in the `oldValue` of its changes. Do not change them while you use the plan, and do not use the plan for another document.
 
 ## The classes of the collections
 
-- Dictionaries keep their class and the order of their members.
+- Dictionaries keep their class. The ones that have an order, such as `OrderedDictionary`, keep it.
 - An `Array` and an `OrderedCollection` keep their class.
 - When an array of another class is changed, such as an `Interval` or a `ByteArray`, it becomes an `Array`. The original class may not accept the new values.
 

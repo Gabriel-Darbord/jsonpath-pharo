@@ -28,14 +28,25 @@ Class {
 
 { #category : 'editing' }
 JSONPathNode class >> editableCopyOf: aCollection [
-	"Answer a copy of an object or array that can hold any value at each place. An Array and an OrderedCollection keep their class. Another array becomes an Array: an Interval or a ByteArray cannot hold a string, and a SortedCollection would move it."
+	"Answer a copy of an object or array that can hold any value at each place, with names that nothing else holds. An Array and an OrderedCollection keep their class. Another array becomes an Array: an Interval or a ByteArray cannot hold a string, and a SortedCollection would move it."
 
-	^ ((self isObject: aCollection) or: [
-			   {
-				   Array.
-				   OrderedCollection } includes: aCollection class ])
+	(self isObject: aCollection) ifTrue: [ ^ self editableCopyOfObject: aCollection ].
+	^ ({
+		   Array.
+		   OrderedCollection } includes: aCollection class)
 		  ifTrue: [ aCollection copy ]
 		  ifFalse: [ Array withAll: aCollection ]
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> editableCopyOfObject: aDictionary [
+	"A copy of a dictionary holds the same names. Changing a name in place would then break both."
+
+	| copy |
+	copy := aDictionary copy.
+	copy removeAll.
+	aDictionary keysAndValuesDo: [ :key :member | copy at: (self separateName: key of: aDictionary) put: member ].
+	^ copy
 ]
 
 { #category : 'testing' }
@@ -81,6 +92,17 @@ JSONPathNode class >> separateCopyOf: aValue [
 							each at: key put: childCopy.
 							(self isStructured: childCopy) ifTrue: [ pending addLast: childCopy ] ] ] ].
 	^ copy
+]
+
+{ #category : 'editing' }
+JSONPathNode class >> separateName: aName of: aDictionary [
+	"Answer a copy of the name of a member. A symbol is its own copy, and cannot change. A string stays the same one in a dictionary that compares its keys by identity: the copy would be another member."
+
+	| copy |
+	copy := aName copy.
+	^ (copy == aName or: [ aDictionary includesKey: copy ])
+		  ifTrue: [ copy ]
+		  ifFalse: [ aName ]
 ]
 
 { #category : 'editing' }
@@ -159,6 +181,14 @@ JSONPathNode >> isStructured [
 	^ self class isStructured: value
 ]
 
+{ #category : 'private' }
+JSONPathNode >> keepKey [
+	"Copy my name, as the document holds it and can change it. Answer my key, which must not leave the library: key answers a copy."
+
+	parent isObject ifTrue: [ key := self class separateName: key of: parent value ].
+	^ key
+]
+
 { #category : 'accessing' }
 JSONPathNode >> key [
 	"Answer my place in my parent: a member name, or an index counted from 0. The root has none. A name is a new string, as the document or the expression holds the other one."
@@ -166,13 +196,6 @@ JSONPathNode >> key [
 	^ key isString
 		  ifTrue: [ key asString copy ]
 		  ifFalse: [ key ]
-]
-
-{ #category : 'private' }
-JSONPathNode >> keyInDocument [
-	"Answer the key as the document or the expression holds it, a symbol for some. It must not leave the library."
-
-	^ key
 ]
 
 { #category : 'accessing' }

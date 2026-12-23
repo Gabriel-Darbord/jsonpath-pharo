@@ -14,7 +14,7 @@ A part of a filter without `@`, such as `$.limit` or `count($.items[*]) > 0`, gi
 An edit costs the evaluation of its expressions, then some work for each change and for each object or array around a change. The values that no change touches are not copied, however many there are.
 
 - Each object or array that holds a change is copied once for the plan and written once for the result. All the changes in one array are made together, so the array is not made again for each element that goes.
-- The changes of one object or array are cheap. Changes in many small objects cost more, because each object is copied.
+- The changes of one object or array are cheap. Changes in many small objects cost more, because each object is copied with the names of its members.
 - Depth is not a limit here either. One change at the bottom of a deep document copies every level above it.
 - Conflicts are found before any copy is made. The cost is the one of the evaluation and of the list of locations.
 - The pointers of a JSON Patch, like the paths, are as long as the depth of their values.
@@ -63,16 +63,16 @@ Measured in December 2026 with Pharo 14 on a recent laptop with an ARM processor
 | Edits of the large document | Changes | Milliseconds |
 |---|---:|---:|
 | Remove `$.items[-1]` | 1 | 1 |
-| Remove `$.items[::2]` | 50000 | 60 |
-| Remove `$.items[*].price` | 100000 | 1083 |
-| Replace `$.items[*].price` | 100000 | 1333 |
-| Write the removal of `$.items[::2]` as JSON Patch | 50000 | 170 |
-| Refuse to remove `$..*` | 0 | 4017 |
+| Remove `$.items[::2]` | 50000 | 61 |
+| Remove `$.items[*].price` | 100000 | 1427 |
+| Replace `$.items[*].price` | 100000 | 1323 |
+| Write the removal of `$.items[::2]` as JSON Patch | 50000 | 131 |
+| Refuse to remove `$..*` | 0 | 2986 |
 
 | Edits of a deep document | Changes | Milliseconds |
 |---|---:|---:|
-| Remove `$..[?@ == "end"]` | 1 | 6847 |
-| Refuse to remove `$..a` | 0 | 4589 |
+| Remove `$..[?@ == "end"]` | 1 | 6849 |
+| Refuse to remove `$..a` | 0 | 5498 |
 
 ## What was changed after measuring
 

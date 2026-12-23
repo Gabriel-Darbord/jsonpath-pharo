@@ -40,10 +40,51 @@ JSONPathEditTest >> assert: aBlock on: aString conflictsAt: paths [
 	self assert: json equals: (self json: aString)
 ]
 
+{ #category : 'private' }
+JSONPathEditTest >> assertNamesAreCopiesIn: aClass replacing: aPath at: aPathInTheResult for: aPathInTheOriginal [
+	"The last two paths lead to the same object, before and after the edit."
+
+	| json original plan result patch |
+	json := self objectOf: aClass.
+	original := NeoJSONWriter toString: json.
+	plan := JSONPathEdit new
+		        replace: aPath using: [ :node | { node value } ];
+		        planFor: json.
+	result := NeoJSONWriter toString: plan result.
+	patch := NeoJSONWriter toString: plan jsonPatch.
+	self changeNameIn: (aPathInTheResult asJSONPath valuesIn: plan result) first.
+	self assert: (NeoJSONWriter toString: json) equals: original.
+	self changeNameIn: (aPathInTheOriginal asJSONPath valuesIn: json) first.
+	self assert: (NeoJSONWriter toString: plan result) equals: result.
+	self assert: (NeoJSONWriter toString: plan jsonPatch) equals: patch
+]
+
+{ #category : 'private' }
+JSONPathEditTest >> changeNameIn: aDictionary [
+	"Take the member out first: a name must not change while it is in a dictionary."
+
+	| name |
+	name := aDictionary keys detect: [ :each | each = 'email' ].
+	aDictionary removeKey: name.
+	name at: 1 put: $E
+]
+
 { #category : 'running' }
 JSONPathEditTest >> json: aString [
 
 	^ STONJSON fromString: aString
+]
+
+{ #category : 'private' }
+JSONPathEditTest >> objectOf: aClass [
+	"The names are strings that can change, unlike literals."
+
+	^ aClass new
+		  at: 'email' copy put: 1;
+		  at: 'a' copy put: (aClass new
+				   at: 'email' copy put: 2;
+				   yourself);
+		  yourself
 ]
 
 { #category : 'tests - collections' }
@@ -235,6 +276,48 @@ JSONPathEditTest >> testLocationInsideAnother [
 					remove: '$[0]' ]
 		on: '[1, 2]'
 		conflictsAt: #( '$' '$[0]' )
+]
+
+{ #category : 'tests - plan' }
+JSONPathEditTest >> testNamesAreCopies [
+	"A name taken out of a document can be changed in place. This changes neither the other documents, nor the plan."
+
+	{
+		Dictionary.
+		OrderedDictionary.
+		SmallDictionary.
+		NeoJSONObject } do: [ :class |
+			self
+				assertNamesAreCopiesIn: class
+				replacing: '$'
+				at: '$[0]'
+				for: '$';
+				assertNamesAreCopiesIn: class
+				replacing: '$'
+				at: '$[0].a'
+				for: '$.a';
+				assertNamesAreCopiesIn: class
+				replacing: '$[?@ == 1]'
+				at: '$'
+				for: '$';
+				assertNamesAreCopiesIn: class
+				replacing: '$.a'
+				at: '$'
+				for: '$';
+				assertNamesAreCopiesIn: class
+				replacing: '$.a.email'
+				at: '$.a'
+				for: '$.a' ]
+]
+
+{ #category : 'tests - collections' }
+JSONPathEditTest >> testNamesInIdentityDictionary [
+	"A copy of a string is another key for this dictionary, so an edit must not add it."
+
+	| object |
+	object := IdentityDictionary new.
+	object at: 'a' copy put: 1.
+	self assert: ('$[*]' asJSONPath replaceIn: object with: 2) values asArray equals: #( 2 )
 ]
 
 { #category : 'tests - one edit' }

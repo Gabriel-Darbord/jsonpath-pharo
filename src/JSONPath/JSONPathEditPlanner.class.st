@@ -66,7 +66,7 @@ JSONPathEditPlanner >> initializeDocument: aValue [
 JSONPathEditPlanner >> locationOf: aNode in: aLocation [
 	"A location is always added after the one it is in."
 
-	^ aLocation childAt: aNode keyInDocument ifAbsentPut: [ locations addLast: (JSONPathEditLocation node: aNode parent: aLocation) ]
+	^ aLocation childAt: aNode keepKey ifAbsentPut: [ locations addLast: (JSONPathEditLocation node: aNode parent: aLocation) ]
 ]
 
 { #category : 'private' }
